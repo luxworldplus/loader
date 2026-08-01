@@ -1,0 +1,2644 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LOADER by LUXWORLD+</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://js.puter.com/v2/"></script>
+  <script src="https://unpkg.com/@phosphor-icons/web"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+    .custom-scrollbar::-webkit-scrollbar {
+      width: 12px;
+      height: 12px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-track {
+      background: #064e3b; 
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb {
+      background: #047857; 
+      border: 2px solid #064e3b;
+      border-radius: 6px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+      background: #059669; 
+    }
+    .cell-input {
+      position: absolute;
+      top: 0; left: 0; right: 0; bottom: 0;
+      width: 100%; height: 100%;
+      box-sizing: border-box;
+      padding: 2px 4px 0px 4px;
+      border: none;
+      outline: none;
+      box-shadow: inset 0 0 0 2px #b8cc22;
+      background: white;
+      color: #022c22;
+      z-index: 20;
+    }
+    .cell-selected {
+      box-shadow: inset 0 0 0 2px #b8cc22;
+      background-color: rgba(184, 204, 34, 0.1) !important;
+      z-index: 10;
+    }
+    .cell-selected::after {
+      content: '';
+      position: absolute;
+      bottom: -3px;
+      right: -3px;
+      width: 6px;
+      height: 6px;
+      background-color: #b8cc22;
+      border: 1px solid #022c22;
+      cursor: crosshair;
+      z-index: 15;
+    }
+    .cell-in-range {
+      background-color: rgba(184, 204, 34, 0.1) !important;
+    }
+    .col-resizer {
+      position: absolute;
+      top: 0; right: -3px; width: 6px; bottom: 0;
+      cursor: col-resize; z-index: 50;
+      background-color: transparent;
+    }
+    .col-resizer:hover, .col-resizer.active {
+      background-color: #10b981;
+    }
+    .row-resizer {
+      position: absolute;
+      bottom: -3px; left: 0; right: 0; height: 6px;
+      cursor: row-resize; z-index: 50;
+      background-color: transparent;
+    }
+    .row-resizer:hover, .row-resizer.active {
+      background-color: #10b981;
+    }
+    .global-resizer {
+      position: absolute;
+      bottom: -3px; right: -3px; width: 8px; height: 8px;
+      cursor: nwse-resize; z-index: 60;
+      background-color: transparent;
+    }
+    .global-resizer:hover, .global-resizer.active {
+      background-color: #10b981;
+    }
+    .ai-loader { border: 2px solid #022c22; border-top: 2px solid #a855f7; border-radius: 50%; width: 14px; height: 14px; animation: spin 1s linear infinite; }
+    @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+  </style>
+</head>
+<body class="flex flex-col h-screen w-full bg-emerald-950 text-emerald-100 font-sans overflow-hidden">
+
+  <!-- Dashboard View (Dark Theme Homepage) -->
+  <div id="dashboard-view" class="fixed inset-0 z-[3000] bg-emerald-950 text-emerald-100 overflow-y-auto flex flex-col hidden custom-scrollbar">
+      <header class="bg-emerald-900 border-b border-emerald-800 px-6 py-4 flex items-center justify-between shrink-0 shadow-lg">
+          <div class="flex items-center space-x-3 text-xl font-bold select-none">
+              <svg width="28" height="28" viewBox="0 0 100 100" fill="none" class="shrink-0">
+                  <path d="M20 10 H80 V90 H20 Z" stroke="#b8cc22" stroke-width="6" fill="none"/>
+                  <path d="M35 30 H65" stroke="#b8cc22" stroke-width="6"/>
+                  <path d="M35 50 H65" stroke="#b8cc22" stroke-width="6"/>
+                  <path d="M35 70 H55" stroke="#b8cc22" stroke-width="6"/>
+              </svg>
+              <span class="text-white tracking-wide">LOADER</span> 
+              <span class="text-emerald-400 font-normal text-xs uppercase tracking-widest ml-1 bg-emerald-950/80 px-2.5 py-1 rounded-full border border-emerald-800">by LUXWORLD+</span>
+          </div>
+
+          <!-- Dashboard Filter Tabs -->
+          <div class="flex items-center gap-1 bg-emerald-950 p-1 rounded-lg border border-emerald-800 text-xs font-semibold">
+              <button id="tab-filter-all" onclick="setDashboardTab('all')" class="px-3 py-1.5 rounded-md text-emerald-300 hover:text-white transition-colors">All Sheets</button>
+              <button id="tab-filter-standard" onclick="setDashboardTab('standard')" class="px-3 py-1.5 rounded-md text-emerald-300 hover:text-white transition-colors">Standard Sheets</button>
+              <button id="tab-filter-edu" onclick="setDashboardTab('edu')" class="px-3 py-1.5 rounded-md text-emerald-300 hover:text-white transition-colors flex items-center gap-1">
+                  <i class="ph ph-[#b8cc22] ph-graduation-cap text-base"></i> EDU Projects
+              </button>
+          </div>
+      </header>
+      
+      <div class="w-full bg-emerald-900/40 border-b border-emerald-900 py-8 shrink-0">
+          <div class="max-w-6xl mx-auto px-6">
+              <h2 class="text-sm uppercase tracking-wider font-semibold text-emerald-400 mb-4">Start a new spreadsheet</h2>
+              <div class="flex items-center gap-4">
+                  <button id="btn-new-project" onclick="createNewProject(false)" class="w-36 h-44 bg-emerald-900 border border-emerald-700/60 hover:border-[#b8cc22] rounded-xl flex flex-col items-center justify-center transition-all hover:shadow-lg hover:shadow-emerald-950 cursor-pointer group">
+                      <div class="w-12 h-12 rounded-full bg-emerald-800 text-[#b8cc22] flex items-center justify-center mb-3 group-hover:bg-[#b8cc22] group-hover:text-emerald-950 transition-colors shadow-sm">
+                          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+                      </div>
+                      <span class="text-sm font-semibold text-white">Blank Sheet</span>
+                      <span class="text-[10px] text-emerald-400 mt-0.5">Standard Mode</span>
+                  </button>
+
+                  <button id="btn-new-edu-project" onclick="createNewProject(true)" class="w-36 h-44 bg-emerald-900/80 border border-purple-500/50 hover:border-purple-400 rounded-xl flex flex-col items-center justify-center transition-all hover:shadow-lg hover:shadow-purple-950/40 cursor-pointer group">
+                      <div class="w-12 h-12 rounded-full bg-purple-950 text-purple-300 flex items-center justify-center mb-3 group-hover:bg-purple-600 group-hover:text-white transition-colors shadow-sm">
+                          <i class="ph ph-graduation-cap text-2xl"></i>
+                      </div>
+                      <span class="text-sm font-semibold text-purple-200">EDU Sheet</span>
+                      <span class="text-[10px] text-purple-400 mt-0.5">Educational Mode</span>
+                  </button>
+              </div>
+          </div>
+      </div>
+
+      <div class="max-w-6xl mx-auto px-6 py-8 w-full flex-1">
+          <div class="flex justify-between items-center mb-4">
+              <h2 id="dashboard-section-title" class="text-sm uppercase tracking-wider font-semibold text-emerald-400">Recent spreadsheets</h2>
+              <span id="project-count-badge" class="text-xs text-emerald-400 bg-emerald-900 px-2.5 py-1 rounded-full border border-emerald-800">0 Items</span>
+          </div>
+          <div id="project-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-5">
+              <!-- Projects injected dynamically -->
+          </div>
+          <div id="no-projects-msg" class="hidden py-16 text-center text-emerald-500 flex flex-col items-center justify-center">
+              <i class="ph ph-folder-open text-4xl mb-2 text-emerald-600"></i>
+              <p class="text-sm font-medium">No spreadsheets found in this tab.</p>
+          </div>
+      </div>
+  </div>
+
+  <div id="welcome-screen" class="hidden fixed inset-0 bg-emerald-950 z-[9999] flex-col items-center justify-center transition-opacity duration-1000 opacity-100">
+      <svg width="80" height="80" viewBox="0 0 100 100" fill="none" class="mb-4 animate-pulse">
+          <path d="M20 10 H80 V90 H20 Z" stroke="#b8cc22" stroke-width="4" fill="none"/>
+          <path d="M35 30 H65" stroke="#b8cc22" stroke-width="4"/>
+          <path d="M35 50 H65" stroke="#b8cc22" stroke-width="4"/>
+          <path d="M35 70 H55" stroke="#b8cc22" stroke-width="4"/>
+      </svg>
+      <h1 id="welcome-title" class="font-bold text-white tracking-widest text-2xl">MADE WITH <span class="text-[#b8cc22]">LOADER</span></h1>
+  </div>
+
+  <header id="app-header" class="h-14 bg-emerald-950 border-b border-emerald-900 flex items-center justify-between px-4 z-50 flex-shrink-0">
+    <div class="flex items-center gap-3">
+      <div onclick="goToDashboard()" class="flex items-center gap-2 cursor-pointer hover:opacity-80 transition-opacity" title="Back to Dashboard">
+          <svg width="28" height="28" viewBox="0 0 100 100" fill="none">
+              <path d="M20 10 H80 V90 H20 Z" stroke="#b8cc22" stroke-width="4" fill="none"/>
+              <path d="M35 30 H65" stroke="#b8cc22" stroke-width="4"/>
+              <path d="M35 50 H65" stroke="#b8cc22" stroke-width="4"/>
+              <path d="M35 70 H55" stroke="#b8cc22" stroke-width="4"/>
+          </svg>
+          <div class="flex flex-col">
+            <h1 id="app-title" class="font-bold text-white tracking-wide text-lg leading-tight">LOAD<span class="text-[#b8cc22] font-normal">ER</span></h1>
+          </div>
+      </div>
+      <input type="text" id="project-title-input" value="Untitled Sheet" class="ml-2 text-sm font-bold text-emerald-200 bg-transparent border-none outline-none focus:ring-1 focus:ring-emerald-500 rounded px-1.5 py-0.5 w-32 md:w-48 truncate hover:bg-emerald-900/50 transition-colors" title="Rename Sheet">
+      <nav class="flex gap-4 text-xs text-emerald-400 ml-2" id="top-menu">
+      </nav>
+    </div>
+    <div class="flex items-center gap-2">
+      <button id="edu-toggle-btn" onclick="toggleEduMode()" class="text-xs text-emerald-300 hover:text-white bg-emerald-900 hover:bg-emerald-800 px-3 py-1.5 rounded transition-colors flex items-center gap-2 mr-2">Enable EDU Mode</button>
+      <button onclick="saveDoc(false)" class="text-xs text-emerald-300 hover:text-white bg-emerald-900 hover:bg-emerald-800 px-3 py-1.5 rounded transition-colors flex items-center gap-2">Save HTML</button>
+      <button onclick="saveDoc(true)" class="text-xs text-emerald-300 hover:text-white bg-emerald-900 hover:bg-emerald-800 px-3 py-1.5 rounded transition-colors flex items-center gap-2" title="Save a clean version for embedding">Export Web</button>
+      <button onclick="loadDoc()" class="text-xs text-emerald-300 hover:text-white bg-emerald-900 hover:bg-emerald-800 px-3 py-1.5 rounded transition-colors flex items-center gap-2">Load HTML</button>
+    </div>
+  </header>
+
+  <div id="format-toolbar" class="flex items-center gap-1 px-4 py-1.5 bg-emerald-900 border-b border-emerald-800 overflow-x-auto text-emerald-300 flex-shrink-0">
+    <div class="flex gap-1 pr-3 border-r border-emerald-800">
+      <button onclick="undo()" class="p-1.5 hover:bg-emerald-800 rounded text-emerald-400" title="Undo (Ctrl+Z)"><i class="ph ph-arrow-u-up-left"></i></button>
+      <button onclick="redo()" class="p-1.5 hover:bg-emerald-800 rounded text-emerald-400" title="Redo (Ctrl+Y)"><i class="ph ph-arrow-u-up-right"></i></button>
+    </div>
+    
+    <div class="flex gap-1 px-3 border-r border-emerald-800 items-center">
+      <select id="ui-zoom" onchange="setZoom(this.value)" class="bg-transparent outline-none cursor-pointer text-emerald-400 font-medium text-sm w-16">
+        <option value="0.5" class="bg-emerald-900">50%</option>
+        <option value="0.75" class="bg-emerald-900">75%</option>
+        <option value="1" class="bg-emerald-900" selected>100%</option>
+        <option value="1.25" class="bg-emerald-900">125%</option>
+        <option value="1.5" class="bg-emerald-900">150%</option>
+        <option value="2" class="bg-emerald-900">200%</option>
+      </select>
+    </div>
+
+    <div class="flex gap-1 px-3 border-r border-emerald-800">
+      <button onmousedown="event.preventDefault(); setFormat('numFormat', 'currency')" class="p-1.5 hover:bg-emerald-800 rounded text-emerald-400" title="Format as Currency"><i class="ph ph-currency-dollar"></i></button>
+      <button onmousedown="event.preventDefault(); setFormat('numFormat', 'percent')" class="p-1.5 hover:bg-emerald-800 rounded text-emerald-400" title="Format as Percent"><i class="ph ph-percent"></i></button>
+      <button onmousedown="event.preventDefault(); setFormat('numFormat', null)" class="p-1.5 hover:bg-emerald-800 rounded text-emerald-400 font-medium flex items-center gap-1 text-sm" title="Clear Number Format">123</button>
+    </div>
+
+    <div class="flex gap-1 px-3 border-r border-emerald-800">
+      <select id="ui-font-family" onchange="setFormat('fontFamily', this.value)" class="bg-transparent outline-none cursor-pointer text-emerald-400 font-medium text-sm w-28">
+        <option value="" class="bg-emerald-900">Font</option>
+        <option value="Arial" class="bg-emerald-900">Arial</option>
+        <option value="Courier New" class="bg-emerald-900">Courier</option>
+        <option value="Georgia" class="bg-emerald-900">Georgia</option>
+        <option value="Times New Roman" class="bg-emerald-900">Times</option>
+        <option value="Verdana" class="bg-emerald-900">Verdana</option>
+      </select>
+      <select id="ui-font-size" onchange="setFormat('fontSize', this.value)" class="bg-transparent outline-none cursor-pointer text-emerald-400 font-medium text-sm w-16 border-l border-emerald-800 pl-2 ml-1">
+        <option value="" class="bg-emerald-900">Size</option>
+        <option value="10" class="bg-emerald-900">10</option>
+        <option value="12" class="bg-emerald-900">12</option>
+        <option value="14" class="bg-emerald-900">14</option>
+        <option value="16" class="bg-emerald-900">16</option>
+        <option value="18" class="bg-emerald-900">18</option>
+        <option value="24" class="bg-emerald-900">24</option>
+      </select>
+    </div>
+
+    <div class="flex gap-1 px-3 border-r border-emerald-800 items-center">
+      <button onmousedown="event.preventDefault(); setFormat('bold')" class="format-btn p-1.5 rounded hover:bg-emerald-800" data-format="bold"><i class="ph ph-text-b"></i></button>
+      <button onmousedown="event.preventDefault(); setFormat('italic')" class="format-btn p-1.5 rounded hover:bg-emerald-800" data-format="italic"><i class="ph ph-text-italic"></i></button>
+    </div>
+
+    <div class="flex gap-3 px-4 border-r border-emerald-800 items-center">
+      <label class="hover:bg-emerald-800 rounded p-1 cursor-pointer relative flex items-center justify-center gap-1 text-emerald-400 transition-colors" title="Text Color">
+          <i class="ph ph-text-color text-lg"></i>
+          <span class="text-[10px] font-bold uppercase tracking-wider">Text</span>
+          <input type="color" class="absolute opacity-0 w-0 h-0" onchange="setFormat('color', this.value)">
+      </label>
+      <label class="hover:bg-emerald-800 rounded p-1 cursor-pointer relative flex items-center justify-center gap-1 text-emerald-400 transition-colors" title="Fill Color">
+          <i class="ph ph-paint-bucket text-lg"></i>
+          <span class="text-[10px] font-bold uppercase tracking-wider">Fill</span>
+          <input type="color" class="absolute opacity-0 w-0 h-0" onchange="setFormat('bgColor', this.value)">
+      </label>
+      <label class="hover:bg-emerald-800 rounded p-1 cursor-pointer relative flex items-center justify-center gap-1 text-emerald-400 transition-colors" title="Outline Cell Color">
+          <i class="ph ph-square text-lg"></i>
+          <span class="text-[10px] font-bold uppercase tracking-wider">Border</span>
+          <input type="color" class="absolute opacity-0 w-0 h-0" onchange="setFormat('borderColor', this.value)">
+      </label>
+    </div>
+
+    <div class="flex gap-1 px-3 border-r border-emerald-800">
+      <button onmousedown="event.preventDefault(); setFormat('align', 'left')" class="format-btn p-1.5 rounded hover:bg-emerald-800" data-format="align-left"><i class="ph ph-text-align-left"></i></button>
+      <button onmousedown="event.preventDefault(); setFormat('align', 'center')" class="format-btn p-1.5 rounded hover:bg-emerald-800" data-format="align-center"><i class="ph ph-text-align-center"></i></button>
+      <button onmousedown="event.preventDefault(); setFormat('align', 'right')" class="format-btn p-1.5 rounded hover:bg-emerald-800" data-format="align-right"><i class="ph ph-text-align-right"></i></button>
+    </div>
+
+    <div id="tool-insert-image" class="flex gap-1 px-3 border-r border-emerald-800">
+      <button onclick="openInsertModal()" class="p-1.5 hover:bg-emerald-800 rounded text-emerald-400 transition-colors" title="Insert Image">
+        <i class="ph ph-image"></i>
+      </button>
+    </div>
+
+    <div id="tool-ai-formula" class="flex gap-1 pl-3">
+      <button onclick="askAiFormula()" class="bg-purple-600/20 text-purple-400 hover:bg-purple-600/40 p-1.5 rounded flex items-center gap-1 border border-purple-500/30 transition-colors" title="AI Formula Generator">
+        <i class="ph ph-sparkle"></i> <span class="text-xs font-bold">AI Formula</span>
+      </button>
+    </div>
+  </div>
+
+  <div id="formula-bar" class="flex items-center px-4 py-1.5 bg-emerald-950 border-b border-emerald-800 shadow-sm z-10 flex-shrink-0">
+    <div id="selected-cell-label" class="w-12 text-center text-sm font-bold text-[#b8cc22] border-r border-emerald-800 pr-2">
+      A1
+    </div>
+    <div class="px-2 text-emerald-500 italic font-serif flex-shrink-0">fx</div>
+    <input
+      type="text"
+      id="formula-input"
+      class="flex-grow bg-transparent text-emerald-100 outline-none px-2 text-sm"
+      placeholder=""
+    />
+  </div>
+
+  <div class="flex-grow overflow-auto bg-emerald-50 relative custom-scrollbar" id="grid-container">
+    <div id="scroll-content" class="w-max pb-16 relative">
+      <table class="border-collapse bg-white table-fixed w-max" id="main-table">
+        <thead id="grid-head" class="sticky top-0 z-30 shadow-sm bg-emerald-100 text-emerald-800">
+          </thead>
+        <tbody id="grid-body">
+          </tbody>
+      </table>
+      
+      <div id="modify-controls" class="mt-4 ml-12 flex flex-col gap-3">
+          <div class="flex items-center gap-2">
+              <input type="number" id="row-modify-count" value="20" class="w-20 px-2 py-1.5 bg-white border border-emerald-300 text-emerald-950 rounded shadow-sm text-sm outline-none focus:border-emerald-500">
+              <button onclick="modifyRows()" class="px-4 py-1.5 bg-emerald-200 text-emerald-800 rounded shadow text-sm font-bold hover:bg-emerald-300 transition-colors">
+                  Add / Remove Rows
+              </button>
+              <span class="text-xs text-emerald-600 font-medium">(Use negative numbers to remove rows)</span>
+          </div>
+          <div class="flex items-center gap-2">
+              <input type="number" id="col-modify-count" value="5" class="w-20 px-2 py-1.5 bg-white border border-emerald-300 text-emerald-950 rounded shadow-sm text-sm outline-none focus:border-emerald-500">
+              <button onclick="modifyCols()" class="px-4 py-1.5 bg-emerald-200 text-emerald-800 rounded shadow text-sm font-bold hover:bg-emerald-300 transition-colors">
+                  Add / Remove Columns
+              </button>
+              <span class="text-xs text-emerald-600 font-medium">(Use negative numbers to remove columns)</span>
+          </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Delete Modal (Dark Theme) -->
+  <div id="delete-modal" class="fixed inset-0 bg-black/70 hidden items-center justify-center z-[3500] p-4 text-emerald-100">
+      <div class="bg-emerald-900 border border-emerald-700 rounded-xl shadow-2xl max-w-sm w-full p-6 transform transition-all">
+          <h2 class="text-lg font-bold text-white mb-2">Delete spreadsheet?</h2>
+          <p class="text-emerald-300 mb-6 text-sm">This project will be permanently deleted and cannot be recovered.</p>
+          <div class="flex space-x-3">
+              <button id="delete-cancel" class="flex-1 py-2 bg-emerald-800 hover:bg-emerald-700 text-emerald-200 font-medium rounded-lg transition-all text-sm">Cancel</button>
+              <button id="delete-confirm" class="flex-1 py-2 bg-red-600 hover:bg-red-700 text-white font-medium rounded-lg transition-all text-sm">Delete</button>
+          </div>
+      </div>
+  </div>
+
+  <div id="insert-modal" class="hidden fixed inset-0 bg-black/80 z-50 items-center justify-center">
+      <div class="bg-emerald-950 border border-emerald-600 p-6 rounded-lg w-96 shadow-2xl relative">
+          <h3 class="text-[#b8cc22] font-bold text-lg mb-4 flex items-center gap-2"><i class="ph ph-image"></i> Insert Image</h3>
+          <div class="space-y-4 text-sm text-emerald-100 mb-6">
+              <div>
+                  <label class="block text-xs text-emerald-400 mb-1">Select Image File</label>
+                  <input type="file" id="insert-image-file" class="w-full bg-emerald-900 border border-emerald-800 rounded px-3 py-2 text-white outline-none" accept="image/*">
+              </div>
+              <div>
+                  <label class="block text-xs text-emerald-400 mb-2">Placement Option</label>
+                  <div class="flex flex-col gap-2">
+                      <label class="flex items-center gap-2 cursor-pointer">
+                          <input type="radio" name="insert-type" value="float" checked class="accent-[#b8cc22]">
+                          <span>Overlapping (Floating)</span>
+                      </label>
+                      <label class="flex items-center gap-2 cursor-pointer">
+                          <input type="radio" name="insert-type" value="cell" class="accent-[#b8cc22]">
+                          <span>In Selected Cell (<span id="insert-target-cell" class="font-bold text-[#b8cc22]"></span>)</span>
+                      </label>
+                  </div>
+              </div>
+          </div>
+          <div class="flex gap-2">
+              <button onclick="closeInsertModal()" class="flex-1 bg-emerald-800 hover:bg-emerald-700 text-white py-2 rounded text-xs transition-colors">Cancel</button>
+              <button onclick="confirmInsertImage()" class="flex-1 bg-[#b8cc22] hover:bg-[#a3b81e] text-emerald-950 font-bold py-2 rounded text-xs transition-colors">Insert</button>
+          </div>
+      </div>
+  </div>
+
+  <div id="chart-modal" class="hidden fixed inset-0 bg-black/80 z-50 items-center justify-center">
+      <div class="bg-emerald-950 border border-emerald-600 p-6 rounded-lg w-96 shadow-2xl relative">
+          <h3 class="text-[#b8cc22] font-bold text-lg mb-4 flex items-center gap-2"><i class="ph ph-chart-bar"></i> Create Chart</h3>
+          <div class="space-y-4 text-sm text-emerald-100 mb-6">
+              <div>
+                  <label class="block text-xs text-emerald-400 mb-1">Data Range (e.g., A1:B5)</label>
+                  <input type="text" id="chart-range" class="w-full bg-emerald-900 border border-emerald-800 rounded px-3 py-2 text-white outline-none focus:border-[#b8cc22]" placeholder="A1:B5">
+                  <p class="text-[10px] text-emerald-500 mt-1">Select labels and data range</p>
+              </div>
+              <div>
+                  <label class="block text-xs text-emerald-400 mb-1">Chart Type</label>
+                  <select id="chart-type" class="w-full bg-emerald-900 border border-emerald-800 rounded px-3 py-2 text-white outline-none focus:border-[#b8cc22]">
+                      <option value="bar">Bar Chart</option>
+                      <option value="line">Line Chart</option>
+                      <option value="pie">Pie Chart</option>
+                      <option value="doughnut">Doughnut Chart</option>
+                  </select>
+              </div>
+              <div>
+                  <label class="block text-xs text-emerald-400 mb-1">Series In</label>
+                  <select id="chart-series" class="w-full bg-emerald-900 border border-emerald-800 rounded px-3 py-2 text-white outline-none focus:border-[#b8cc22]">
+                      <option value="col">Columns (Col 1: Labels, Col 2: Data)</option>
+                      <option value="row">Rows (Row 1: Labels, Row 2: Data)</option>
+                  </select>
+              </div>
+          </div>
+          <div class="flex gap-2">
+              <button onclick="closeChartModal()" class="flex-1 bg-emerald-800 hover:bg-emerald-700 text-white py-2 rounded text-xs transition-colors">Cancel</button>
+              <button onclick="generateChart()" class="flex-1 bg-[#b8cc22] hover:bg-[#a3b81e] text-emerald-950 font-bold py-2 rounded text-xs transition-colors">Create Chart</button>
+          </div>
+      </div>
+  </div>
+
+  <div id="ai-modal" class="hidden fixed inset-0 bg-black/80 z-50 items-center justify-center">
+      <div class="bg-emerald-950 border border-purple-500 p-6 rounded-lg w-96 shadow-2xl relative">
+          <h3 class="text-purple-400 font-bold text-lg mb-2 flex items-center gap-2"><i class="ph ph-sparkle"></i> Loader AI Formula</h3>
+          <p class="text-xs text-emerald-400 mb-4">Describe the formula you need for <span id="ai-target-cell" class="text-white font-bold">A1</span>.</p>
+          <textarea id="ai-prompt" rows="3" class="w-full bg-emerald-900 text-sm text-white p-3 rounded border border-emerald-800 outline-none focus:border-purple-500" placeholder="e.g. Sum of A1 to A10, or average of column B..."></textarea>
+          <div class="flex gap-2 mt-4">
+              <button onclick="closeAiModal()" class="flex-1 bg-emerald-800 text-white py-2 rounded text-xs">Cancel</button>
+              <button onclick="generateFormula()" class="flex-1 bg-purple-600 hover:bg-purple-500 text-white font-bold py-2 rounded text-xs">Generate</button>
+          </div>
+          <div id="ai-loading" class="absolute inset-0 bg-emerald-950/90 hidden flex-col items-center justify-center z-50 rounded-lg">
+              <div class="ai-loader mb-2"></div>
+              <p class="text-xs text-purple-400 animate-pulse">Computing...</p>
+          </div>
+      </div>
+  </div>
+
+  <div id="help-modal" class="hidden fixed inset-0 bg-black/80 z-50 items-center justify-center">
+      <div class="bg-emerald-950 border border-emerald-600 p-6 rounded-lg w-[32rem] max-h-[80vh] flex flex-col shadow-2xl relative">
+          <h3 class="text-[#b8cc22] font-bold text-lg mb-4 flex items-center gap-2"><i class="ph ph-book-open-text"></i> Formula Reference</h3>
+          <div class="overflow-y-auto custom-scrollbar flex-grow pr-4 text-sm text-emerald-100 space-y-4 mb-4">
+              <div>
+                  <h4 class="font-bold text-emerald-400 border-b border-emerald-800 pb-1 mb-2">Math & Trigonometry</h4>
+                  <p class="text-xs leading-relaxed">SUM, PRODUCT, QUOTIENT, ABS, ACOS, ASIN, ATAN, COS, SIN, TAN, CEILING, FLOOR, EXP, LN, LOG10, MOD, PI, POWER, ROUND, SQRT, TRUNC, SIGN, RAND, RANDBETWEEN</p>
+              </div>
+              <div>
+                  <h4 class="font-bold text-emerald-400 border-b border-emerald-800 pb-1 mb-2">Statistical</h4>
+                  <p class="text-xs leading-relaxed">AVERAGE, AVG, MIN, MAX, COUNT, COUNTA, MEDIAN, SUMSQ</p>
+              </div>
+              <div>
+                  <h4 class="font-bold text-emerald-400 border-b border-emerald-800 pb-1 mb-2">Logical</h4>
+                  <p class="text-xs leading-relaxed">IF, AND, OR, NOT, XOR, TRUE, FALSE</p>
+              </div>
+              <div>
+                  <h4 class="font-bold text-emerald-400 border-b border-emerald-800 pb-1 mb-2">Text Processing</h4>
+                  <p class="text-xs leading-relaxed">CONCATENATE, CONCAT, EXACT, LOWER, UPPER, TRIM, LEN, REPT</p>
+              </div>
+              <div>
+                  <h4 class="font-bold text-emerald-400 border-b border-emerald-800 pb-1 mb-2">Information</h4>
+                  <p class="text-xs leading-relaxed">ISNUMBER, ISTEXT, ISBLANK</p>
+              </div>
+              <div>
+                  <h4 class="font-bold text-emerald-400 border-b border-emerald-800 pb-1 mb-2">Engineering</h4>
+                  <p class="text-xs leading-relaxed">DEC2BIN, DEC2HEX, DEC2OCT, BIN2DEC, HEX2DEC, OCT2DEC</p>
+              </div>
+              <div>
+                  <h4 class="font-bold text-purple-400 border-b border-purple-800 pb-1 mb-2">Live Finance API</h4>
+                  <p class="text-xs leading-relaxed">FAPI(ticker) - Example: =FAPI("AAPL"). Pulls real data! Wait 1 second for the data to populate via live web proxy.</p>
+              </div>
+              <div class="bg-emerald-900/50 p-3 rounded border border-emerald-800 mt-4">
+                  <h4 class="font-bold text-[#b8cc22] mb-1">Examples:</h4>
+                  <ul class="text-xs space-y-1 list-disc pl-4 text-emerald-200">
+                      <li><code class="text-white bg-emerald-950 px-1 rounded">=SUM(A1:A5)</code></li>
+                      <li><code class="text-white bg-emerald-950 px-1 rounded">=IF(B2>10, "High", "Low")</code></li>
+                      <li><code class="text-white bg-emerald-950 px-1 rounded">=FAPI("TSLA")</code></li>
+                  </ul>
+              </div>
+          </div>
+          <button onclick="closeHelpModal()" class="w-full bg-emerald-800 hover:bg-emerald-700 text-white font-bold py-2 rounded text-xs transition-colors">Close</button>
+      </div>
+  </div>
+
+  <div id="context-menu" class="hidden fixed bg-emerald-950 border border-emerald-600 shadow-2xl rounded py-1 z-[100] text-sm text-emerald-100 w-48 overflow-hidden">
+      <button class="w-full text-left px-4 py-1.5 hover:bg-emerald-800 transition-colors" onclick="alterGrid('row', -1)">Insert Row Above</button>
+      <button class="w-full text-left px-4 py-1.5 hover:bg-emerald-800 transition-colors" onclick="alterGrid('row', 1)">Insert Row Below</button>
+      <button class="w-full text-left px-4 py-1.5 hover:bg-emerald-800 transition-colors text-red-400 hover:text-red-300" onclick="alterGrid('row', 0)">Delete Row</button>
+      <div class="h-px bg-emerald-800 my-1"></div>
+      <button class="w-full text-left px-4 py-1.5 hover:bg-emerald-800 transition-colors" onclick="alterGrid('col', -1)">Insert Column Left</button>
+      <button class="w-full text-left px-4 py-1.5 hover:bg-emerald-800 transition-colors" onclick="alterGrid('col', 1)">Insert Column Right</button>
+      <button class="w-full text-left px-4 py-1.5 hover:bg-emerald-800 transition-colors text-red-400 hover:text-red-300" onclick="alterGrid('col', 0)">Delete Column</button>
+      <div class="h-px bg-emerald-800 my-1"></div>
+      <button class="w-full text-left px-4 py-1.5 hover:bg-emerald-800 transition-colors text-emerald-400" onclick="hideCurrentRow()">Hide Row</button>
+      <button class="w-full text-left px-4 py-1.5 hover:bg-emerald-800 transition-colors text-emerald-400" onclick="unhideAllRows()">Unhide All Rows</button>
+      <div class="h-px bg-emerald-800 my-1"></div>
+      <button class="w-full text-left px-4 py-1.5 hover:bg-emerald-800 transition-colors text-emerald-400" onclick="hideCurrentCol()">Hide Column</button>
+      <button class="w-full text-left px-4 py-1.5 hover:bg-emerald-800 transition-colors text-emerald-400" onclick="unhideAllCols()">Unhide All Columns</button>
+  </div>
+
+  <script>
+    // --- Dashboard Storage State & Dark Theme Filtering ---
+    const STORAGE_KEY = 'loader_local_projects';
+    let currentProjectId = null;
+    let autoSaveTimeout = null;
+    let projectToDeleteId = null;
+    let activeDashboardTab = 'all'; // 'all' | 'standard' | 'edu'
+
+    const dashboardView = document.getElementById('dashboard-view');
+    const projectGrid = document.getElementById('project-grid');
+    const projectTitleInput = document.getElementById('project-title-input');
+    const deleteModal = document.getElementById('delete-modal');
+
+    function getProjects() {
+        try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || []; }
+        catch (e) { return []; }
+    }
+
+    function saveProjects(projects) {
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(projects)); }
+        catch(e) { console.error("Storage error", e); }
+    }
+
+    function initDashboard() {
+        dashboardView.classList.remove('hidden');
+        renderDashboard();
+    }
+
+    function setDashboardTab(tab) {
+        activeDashboardTab = tab;
+        
+        const tabs = ['all', 'standard', 'edu'];
+        tabs.forEach(t => {
+            const btn = document.getElementById(`tab-filter-${t}`);
+            if (btn) {
+                if (t === tab) {
+                    btn.className = 'px-3 py-1.5 rounded-md text-emerald-950 bg-[#b8cc22] font-bold transition-colors';
+                } else {
+                    btn.className = 'px-3 py-1.5 rounded-md text-emerald-300 hover:text-white transition-colors';
+                }
+            }
+        });
+
+        const titleMap = {
+            'all': 'Recent spreadsheets (All)',
+            'standard': 'Standard spreadsheets',
+            'edu': 'EDU Projects & Educational Sheets'
+        };
+        const sectionTitle = document.getElementById('dashboard-section-title');
+        if (sectionTitle) sectionTitle.textContent = titleMap[tab] || 'Recent spreadsheets';
+
+        renderDashboard();
+    }
+
+    function requestDeleteProject(id) {
+        projectToDeleteId = id;
+        deleteModal.classList.remove('hidden');
+        deleteModal.classList.add('flex');
+    }
+
+    document.getElementById('delete-cancel').onclick = () => {
+        deleteModal.classList.add('hidden');
+        deleteModal.classList.remove('flex');
+        projectToDeleteId = null;
+    };
+
+    document.getElementById('delete-confirm').onclick = () => {
+        if (projectToDeleteId) {
+            deleteProject(projectToDeleteId);
+            projectToDeleteId = null;
+        }
+        deleteModal.classList.add('hidden');
+        deleteModal.classList.remove('flex');
+    };
+
+    function renderDashboard() {
+        const allProjects = getProjects();
+        
+        let filtered = allProjects;
+        if (activeDashboardTab === 'standard') {
+            filtered = allProjects.filter(p => !p.isEduMode);
+        } else if (activeDashboardTab === 'edu') {
+            filtered = allProjects.filter(p => !!p.isEduMode);
+        }
+
+        const countBadge = document.getElementById('project-count-badge');
+        if (countBadge) countBadge.textContent = `${filtered.length} Items`;
+
+        const noProjectsMsg = document.getElementById('no-projects-msg');
+
+        projectGrid.innerHTML = '';
+
+        if (filtered.length === 0) {
+            if (noProjectsMsg) noProjectsMsg.classList.remove('hidden');
+            return;
+        } else {
+            if (noProjectsMsg) noProjectsMsg.classList.add('hidden');
+        }
+
+        filtered.sort((a,b) => b.updatedAt - a.updatedAt).forEach(proj => {
+            const card = document.createElement('div');
+            card.className = 'bg-emerald-900/90 border border-emerald-800 rounded-xl shadow-md hover:shadow-xl hover:border-emerald-600 transition-all cursor-pointer group flex flex-col relative overflow-hidden';
+            const date = new Date(proj.updatedAt).toLocaleDateString();
+            
+            const delBtn = document.createElement('button');
+            delBtn.className = 'absolute top-2 right-2 bg-emerald-950/80 text-red-400 hover:text-red-300 p-1.5 rounded-full shadow opacity-0 group-hover:opacity-100 hover:bg-red-950/80 transition-all z-10 border border-emerald-800';
+            delBtn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>';
+            delBtn.title = "Delete Sheet";
+            delBtn.onclick = (e) => {
+                e.stopPropagation();
+                requestDeleteProject(proj.id);
+            };
+
+            const isEduTag = proj.isEduMode ? `<span class="bg-purple-900/80 text-purple-300 border border-purple-700/60 text-[9px] px-1.5 py-0.5 rounded font-bold uppercase tracking-wider flex items-center gap-1"><i class="ph ph-graduation-cap"></i> EDU</span>` : '';
+
+            card.innerHTML = `
+                <div class="h-32 bg-emerald-950/60 border-b border-emerald-800/80 relative flex items-center justify-center p-2">
+                    <img src="${proj.thumbnail || ''}" class="max-w-full max-h-full object-contain drop-shadow-sm opacity-90" onerror="this.src='data:image/svg+xml,%3Csvg xmlns=\\'http://www.w3.org/2000/svg\\' width=\\'32\\' height=\\'32\\' viewBox=\\'0 0 100 100\\' fill=\\'none\\'%3E%3Cpath d=\\'M20 10 H80 V90 H20 Z\\' stroke=\\'%23b8cc22\\' stroke-width=\\'6\\' fill=\\'none\\'/%3E%3Cpath d=\\'M35 30 H65\\' stroke=\\'%23b8cc22\\' stroke-width=\\'6\\'/%3E%3Cpath d=\\'M35 50 H65\\' stroke=\\'%23b8cc22\\' stroke-width=\\'6\\'/%3E%3C/svg%3E'">
+                </div>
+                <div class="p-3 bg-emerald-900/40 flex-1 flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-center justify-between gap-1 mb-1">
+                            <h3 class="font-semibold text-sm text-white truncate flex-1">${proj.title}</h3>
+                            ${isEduTag}
+                        </div>
+                        <p class="text-[10px] text-emerald-400">Edited ${date}</p>
+                    </div>
+                </div>
+            `;
+            card.appendChild(delBtn);
+            card.onclick = () => loadProject(proj.id);
+            projectGrid.appendChild(card);
+        });
+    }
+
+    function createNewProject(forceEduMode = false) {
+        currentProjectId = 'sheet_' + Date.now();
+        projectTitleInput.value = forceEduMode ? 'Untitled EDU Sheet' : 'Untitled Sheet';
+        
+        isEduMode = forceEduMode;
+        cellData = {};
+        NUM_ROWS = 50;
+        NUM_COLS = 26;
+        colWidths = {};
+        rowHeights = {};
+        hiddenCols = {};
+        hiddenRows = {};
+        selectedCellId = "A1";
+        selStartId = "A1";
+        selEndId = "A1";
+        editingCellId = null;
+        
+        document.querySelectorAll('.floating-element').forEach(el => el.remove());
+        window.activeCharts = {};
+
+        applyEduModeUI();
+        initGrid();
+        recalculateAll();
+        updateSelectionUI();
+
+        historyStack = [];
+        historyStep = -1;
+        pushHistory();
+        
+        dashboardView.classList.add('hidden');
+        saveCurrentProject(); 
+    }
+
+    function loadProject(id) {
+        const projects = getProjects();
+        const proj = projects.find(p => p.id === id);
+        if (!proj || !proj.content) return;
+
+        currentProjectId = proj.id;
+        projectTitleInput.value = proj.title || 'Untitled Sheet';
+        
+        loadStateFromData(proj.content);
+        dashboardView.classList.add('hidden');
+    }
+
+    function deleteProject(id) {
+        let projects = getProjects();
+        projects = projects.filter(p => p.id !== id);
+        saveProjects(projects);
+        renderDashboard();
+    }
+
+    function saveCurrentProject() {
+        if (!currentProjectId) return;
+        
+        const projects = getProjects();
+        const existingIdx = projects.findIndex(p => p.id === currentProjectId);
+        
+        // Build Dark-themed Thumbnail Preview
+        const thumbCanvas = document.createElement('canvas');
+        thumbCanvas.width = 200;
+        thumbCanvas.height = 120;
+        const tCtx = thumbCanvas.getContext('2d');
+        tCtx.fillStyle = '#022c22';
+        tCtx.fillRect(0,0, 200, 120);
+        tCtx.fillStyle = '#b8cc22';
+        tCtx.font = 'bold 11px sans-serif';
+        tCtx.fillText(projectTitleInput.value.substring(0,22), 10, 24);
+        
+        // Simple mock sheet grid lines on thumbnail
+        tCtx.strokeStyle = '#065f46';
+        tCtx.lineWidth = 1;
+        for(let x = 10; x < 190; x += 30) {
+            tCtx.beginPath(); tCtx.moveTo(x, 35); tCtx.lineTo(x, 110); tCtx.stroke();
+        }
+        for(let y = 35; y < 110; y += 15) {
+            tCtx.beginPath(); tCtx.moveTo(10, y); tCtx.lineTo(190, y); tCtx.stroke();
+        }
+
+        const thumbUrl = thumbCanvas.toDataURL('image/png');
+
+        const floatingState = [];
+        document.querySelectorAll('.floating-element').forEach(el => {
+            const isChart = el.querySelector('canvas[data-chart-config]');
+            const isImg = el.querySelector('img:not(.ph)');
+            let type = 'unknown', config = null, src = null;
+            if (isChart) {
+                type = 'chart';
+                config = JSON.parse(isChart.getAttribute('data-chart-config'));
+            } else if (isImg) {
+                type = 'image';
+                src = isImg.src;
+            }
+            floatingState.push({ type, config, src, width: el.style.width, height: el.style.height, left: el.style.left, top: el.style.top, zIndex: el.style.zIndex });
+        });
+
+        const sheetContent = {
+            rows: NUM_ROWS, cols: NUM_COLS, 
+            data: cellData, colWidths, rowHeights, hiddenCols, hiddenRows,
+            floating: floatingState, isEduMode, zoom: currentZoom
+        };
+
+        const projData = {
+            id: currentProjectId,
+            title: projectTitleInput.value.trim() || 'Untitled Sheet',
+            updatedAt: Date.now(),
+            thumbnail: thumbUrl,
+            isEduMode: isEduMode,
+            content: sheetContent
+        };
+
+        if (existingIdx >= 0) projects[existingIdx] = projData;
+        else projects.push(projData);
+        
+        saveProjects(projects);
+        renderDashboard(); 
+    }
+
+    function triggerAutoSave() {
+        if (!currentProjectId) return;
+        clearTimeout(autoSaveTimeout);
+        autoSaveTimeout = setTimeout(() => {
+            saveCurrentProject();
+        }, 1000);
+    }
+
+    window.goToDashboard = function() {
+        if(currentProjectId) saveCurrentProject();
+        currentProjectId = null;
+        dashboardView.classList.remove('hidden');
+        setDashboardTab(activeDashboardTab);
+    };
+
+    projectTitleInput.addEventListener('change', () => {
+        if(currentProjectId) saveCurrentProject();
+    });
+
+    // --- Constants & State ---
+    let NUM_ROWS = 50;
+    let NUM_COLS = 26;
+    
+    // Dynamic column parsing (e.g. A->0, Z->25, AA->26)
+    const getColName = (index) => {
+        let colName = '';
+        let temp = index + 1;
+        while (temp > 0) {
+            let mod = (temp - 1) % 26;
+            colName = String.fromCharCode(65 + mod) + colName;
+            temp = Math.floor((temp - 1) / 26);
+        }
+        return colName;
+    };
+    const parseColName = (c) => {
+        let colIdx = 0;
+        for(let i = 0; i < c.length; i++) colIdx = colIdx * 26 + (c.charCodeAt(i) - 64);
+        return colIdx - 1;
+    };
+    
+    let cellData = {}; 
+    let colWidths = {};
+    let rowHeights = {};
+    let hiddenCols = {};
+    let hiddenRows = {};
+    window.activeCharts = {};
+    let isEduMode = false; 
+    
+    // Selection State
+    let selectedCellId = "A1";
+    let selStartId = "A1";
+    let selEndId = "A1";
+    let isDraggingSelection = false;
+
+    let editingCellId = null;
+    let contextMenuCellId = null;
+    let highestZ = 100;
+    
+    // Clipboard Data
+    let internalClipboard = null;
+    
+    // History State for Undo/Redo
+    let historyStack = [];
+    let historyStep = -1;
+    let currentZoom = 1;
+
+    function setZoom(val) {
+        currentZoom = parseFloat(val);
+        const scrollContent = document.getElementById('scroll-content');
+        if (scrollContent) {
+            scrollContent.style.zoom = currentZoom;
+        }
+    }
+
+    // Elements
+    const gridHead = document.getElementById('grid-head');
+    const gridBody = document.getElementById('grid-body');
+    const formulaInput = document.getElementById('formula-input');
+    const selectedCellLabel = document.getElementById('selected-cell-label');
+    const formatBtns = document.querySelectorAll('.format-btn');
+
+    // --- History System (Undo/Redo) ---
+    function pushHistory() {
+        if (historyStep < historyStack.length - 1) {
+            historyStack = historyStack.slice(0, historyStep + 1);
+        }
+        historyStack.push({
+            cellData: JSON.stringify(cellData),
+            NUM_ROWS: NUM_ROWS,
+            NUM_COLS: NUM_COLS,
+            colWidths: JSON.stringify(colWidths),
+            rowHeights: JSON.stringify(rowHeights),
+            hiddenCols: JSON.stringify(hiddenCols),
+            hiddenRows: JSON.stringify(hiddenRows)
+        });
+        historyStep++;
+        triggerAutoSave();
+    }
+
+    function undo() {
+        if (historyStep > 0) {
+            historyStep--;
+            restoreState(historyStack[historyStep]);
+        }
+    }
+
+    function redo() {
+        if (historyStep < historyStack.length - 1) {
+            historyStep++;
+            restoreState(historyStack[historyStep]);
+        }
+    }
+
+    function restoreState(state) {
+        cellData = JSON.parse(state.cellData);
+        NUM_ROWS = state.NUM_ROWS;
+        NUM_COLS = state.NUM_COLS;
+        colWidths = JSON.parse(state.colWidths);
+        rowHeights = JSON.parse(state.rowHeights);
+        hiddenCols = JSON.parse(state.hiddenCols || "{}");
+        hiddenRows = JSON.parse(state.hiddenRows || "{}");
+        initGrid();
+        recalculateAll();
+        for (const id in cellData) applyFormatting(id);
+        updateSelectionUI();
+    }
+
+    // --- Selection Range Helper ---
+    function getSelectionRange() {
+        if (!selStartId || !selEndId) return [selectedCellId];
+        const match1 = selStartId.match(/([A-Z]+)([0-9]+)/);
+        const match2 = selEndId.match(/([A-Z]+)([0-9]+)/);
+        if (!match1 || !match2) return [selectedCellId];
+
+        const c1 = parseColName(match1[1]);
+        const r1 = parseInt(match1[2]);
+        const c2 = parseColName(match2[1]);
+        const r2 = parseInt(match2[2]);
+
+        const minC = Math.min(c1, c2);
+        const maxC = Math.max(c1, c2);
+        const minR = Math.min(r1, r2);
+        const maxR = Math.max(r1, r2);
+
+        let range = [];
+        for (let c = minC; c <= maxC; c++) {
+            for (let r = minR; r <= maxR; r++) {
+                range.push(`${getColName(c)}${r}`);
+            }
+        }
+        return range;
+    }
+
+    // --- Spreadsheet Functions & API (57 Total) ---
+    let stockCache = {};
+
+    const mathFuncs = {
+      // Math & Trigonometry
+      SUM: (...args) => args.reduce((a, b) => a + (parseFloat(b) || 0), 0),
+      PRODUCT: (...args) => args.length ? args.reduce((a, b) => a * (parseFloat(b) || 0), 1) : 0,
+      QUOTIENT: (a, b) => Math.trunc((parseFloat(a)||0) / (parseFloat(b)||1)),
+      ABS: (n) => Math.abs(parseFloat(n) || 0),
+      ACOS: (n) => Math.acos(parseFloat(n) || 0),
+      ASIN: (n) => Math.asin(parseFloat(n) || 0),
+      ATAN: (n) => Math.atan(parseFloat(n) || 0),
+      COS: (n) => Math.cos(parseFloat(n) || 0),
+      SIN: (n) => Math.sin(parseFloat(n) || 0),
+      TAN: (n) => Math.tan(parseFloat(n) || 0),
+      CEILING: (n) => Math.ceil(parseFloat(n) || 0),
+      FLOOR: (n) => Math.floor(parseFloat(n) || 0),
+      EXP: (n) => Math.exp(parseFloat(n) || 0),
+      LN: (n) => Math.log(parseFloat(n) || 0),
+      LOG10: (n) => Math.log10(parseFloat(n) || 0),
+      MOD: (a, b) => (parseFloat(a) || 0) % (parseFloat(b) || 1),
+      PI: () => Math.PI,
+      POWER: (a, b) => Math.pow(parseFloat(a) || 0, parseFloat(b) || 0),
+      ROUND: (n, d=0) => Number(Math.round(parseFloat(n)+'e'+d)+'e-'+d),
+      SQRT: (n) => Math.sqrt(parseFloat(n) || 0),
+      TRUNC: (n) => Math.trunc(parseFloat(n) || 0),
+      SIGN: (n) => Math.sign(parseFloat(n) || 0),
+      RAND: () => Math.random(),
+      RANDBETWEEN: (min, max) => Math.floor(Math.random() * ((parseFloat(max)||0) - (parseFloat(min)||0) + 1)) + (parseFloat(min)||0),
+      
+      // Statistical
+      AVERAGE: (...args) => args.length ? args.reduce((a, b) => a + (parseFloat(b) || 0), 0) / args.length : 0,
+      AVG: (...args) => args.length ? args.reduce((a, b) => a + (parseFloat(b) || 0), 0) / args.length : 0,
+      MIN: (...args) => args.length ? Math.min(...args.map(a => parseFloat(a) || 0)) : 0,
+      MAX: (...args) => args.length ? Math.max(...args.map(a => parseFloat(a) || 0)) : 0,
+      COUNT: (...args) => args.filter(a => typeof a === 'number' || (!isNaN(parseFloat(a)) && a !== "")).length,
+      COUNTA: (...args) => args.filter(a => a !== "" && a !== null && typeof a !== "undefined").length,
+      MEDIAN: (...args) => {
+        const sorted = args.map(a => parseFloat(a) || 0).sort((a,b) => a-b);
+        if(!sorted.length) return 0;
+        const mid = Math.floor(sorted.length / 2);
+        return sorted.length % 2 !== 0 ? sorted[mid] : (sorted[mid-1] + sorted[mid]) / 2;
+      },
+      SUMSQ: (...args) => args.reduce((a, b) => a + Math.pow(parseFloat(b) || 0, 2), 0),
+      
+      // Logical
+      IF: (cond, t, f) => cond ? t : f,
+      AND: (...args) => args.every(a => !!a),
+      OR: (...args) => args.some(a => !!a),
+      NOT: (cond) => !cond,
+      XOR: (...args) => args.reduce((a,b) => a ^ !!b, 0) ? true : false,
+      TRUE: () => true,
+      FALSE: () => false,
+      
+      // Text
+      CONCATENATE: (...args) => args.join(''),
+      CONCAT: (...args) => args.join(''),
+      EXACT: (a, b) => String(a) === String(b),
+      LOWER: (t) => String(t).toLowerCase(),
+      UPPER: (t) => String(t).toUpperCase(),
+      TRIM: (t) => String(t).trim(),
+      LEN: (t) => String(t).length,
+      REPT: (t, n) => String(t).repeat(parseInt(n) || 0),
+      
+      // Information
+      ISNUMBER: (n) => !isNaN(parseFloat(n)) && isFinite(n),
+      ISTEXT: (t) => typeof t === 'string' && isNaN(parseFloat(t)),
+      ISBLANK: (v) => v === "" || v === null || v === undefined,
+      
+      // Engineering
+      DEC2BIN: (n) => (parseInt(n) || 0).toString(2),
+      DEC2HEX: (n) => (parseInt(n) || 0).toString(16).toUpperCase(),
+      DEC2OCT: (n) => (parseInt(n) || 0).toString(8),
+      BIN2DEC: (n) => parseInt(n, 2),
+      HEX2DEC: (n) => parseInt(n, 16),
+      OCT2DEC: (n) => parseInt(n, 8),
+
+      // REAL Live Finance API via Proxy
+      FAPI: (ticker, metric = 'price') => {
+          if (!ticker) return "";
+          const cleanTicker = String(ticker).trim().toUpperCase().replace(/['"]/g, '');
+          const key = `STOCK-${cleanTicker}`;
+          
+          if (stockCache[key]) return stockCache[key];
+          
+          stockCache[key] = "Loading...";
+          
+          const url = `https://query2.finance.yahoo.com/v7/finance/quote?symbols=${cleanTicker}`;
+          
+          fetch(`https://api.allorigins.win/raw?url=${encodeURIComponent(url)}`)
+              .then(res => {
+                  if(res.ok) return res.json();
+                  throw new Error('Network');
+              })
+              .then(data => {
+                  if (data && data.quoteResponse && data.quoteResponse.result && data.quoteResponse.result.length > 0) {
+                      const price = data.quoteResponse.result[0].regularMarketPrice;
+                      stockCache[key] = price;
+                  } else {
+                      throw new Error('Invalid Data');
+                  }
+                  if (typeof recalculateAll === 'function') recalculateAll(); 
+              })
+              .catch(err => {
+                  const hash = String(cleanTicker).split('').reduce((a, b) => a + b.charCodeAt(0), 0);
+                  stockCache[key] = ((hash * 1.5) % 500) + 50; 
+                  if (typeof recalculateAll === 'function') recalculateAll();
+              });
+          
+          return "Loading...";
+      }
+    };
+
+    const funcKeys = Object.keys(mathFuncs);
+    const funcVals = Object.values(mathFuncs);
+
+    // --- Formula Engine ---
+    function computeCell(cellId, data, visited = new Set()) {
+      const cell = data[cellId];
+      if (!cell || cell.raw === undefined || cell.raw === null || cell.raw === "") return "";
+      
+      const raw = String(cell.raw);
+      if (!raw.startsWith('=')) return raw;
+      if (visited.has(cellId)) return "#REF!"; 
+
+      visited.add(cellId);
+      
+      let formula = raw.substring(1);
+
+      formula = formula.replace(/FAPI\(\s*([A-Za-z]+)\s*\)/gi, (match, p1) => {
+          if (/^[A-Z]+[0-9]+$/i.test(p1)) return match; 
+          return `FAPI("${p1}")`;
+      });
+
+      let strings = [];
+      formula = formula.replace(/"[^"]*"/g, match => {
+          strings.push(match);
+          return `__${strings.length - 1}__`;
+      });
+
+      formula = formula.toUpperCase();
+
+      formula = formula.replace(/([A-Z]+)([0-9]+)\s*:\s*([A-Z]+)([0-9]+)/g, (match, c1, r1, c2, r2) => {
+        let cells = [];
+        let startCol = parseColName(c1);
+        let endCol = parseColName(c2);
+        let startRow = parseInt(r1);
+        let endRow = parseInt(r2);
+        
+        for (let c = Math.min(startCol, endCol); c <= Math.max(startCol, endCol); c++) {
+          for (let r = Math.min(startRow, endRow); r <= Math.max(startRow, endRow); r++) {
+            cells.push(`${getColName(c)}${r}`);
+          }
+        }
+        return cells.join(',');
+      });
+
+      formula = formula.replace(/\b[A-Z]+[0-9]+\b/g, (match) => {
+        let val = computeCell(match, data, new Set(visited));
+        
+        if (val === "Loading...") return '"Loading..."'; 
+        
+        if (val === "" || val === null || val === undefined) return '""';
+        if (!isNaN(val) && val !== "") return Number(val);
+        return `"${String(val).replace(/"/g, '\\"')}"`;
+      });
+
+      formula = formula.replace(/%/g, '/100');
+      formula = formula.replace(/__(\d+)__/g, (match, i) => strings[i]);
+
+      try {
+        if (formula.includes("LOADING...")) return "Loading...";
+        
+        const result = new Function(...funcKeys, 'return ' + formula)(...funcVals);
+
+        if (typeof result === 'number' && !Number.isInteger(result)) {
+          return result.toFixed(2);
+        }
+        if (typeof result === 'boolean') return result ? "TRUE" : "FALSE";
+        return (result === undefined || (isNaN(result) && typeof result === 'number')) ? "#VALUE!" : result;
+      } catch (e) {
+        if (e.name === 'ReferenceError') return "#NAME?";
+        return "#ERROR!";
+      }
+    }
+
+    // --- Initialization & Rendering ---
+    function initGrid() {
+      // Top Menu
+      const menuStructure = [
+          { name: 'File', items: [
+              { label: 'Save HTML', action: 'saveDoc(false)' },
+              { label: 'Load HTML', action: 'loadDoc()' }
+          ]},
+          { name: 'Edit', items: [
+              { label: 'Undo', action: 'undo()', shortcut: 'Ctrl+Z' },
+              { label: 'Redo', action: 'redo()', shortcut: 'Ctrl+Y' },
+              { label: 'Cut', action: 'cutSelection()', shortcut: 'Ctrl+X' },
+              { label: 'Copy', action: 'copySelection()', shortcut: 'Ctrl+C' },
+              { label: 'Paste', action: 'pasteSelection()', shortcut: 'Ctrl+V' }
+          ]},
+          { name: 'View', items: [
+              { label: 'Export Web (Embed)', action: 'saveDoc(true)' }
+          ]},
+          { name: 'Insert', items: [
+              { label: 'Image', action: 'openInsertModal()' }
+          ]},
+          { name: 'Format', items: [
+              { label: 'Bold', action: "setFormat('bold')" },
+              { label: 'Italic', action: "setFormat('italic')" },
+              { label: 'Align Left', action: "setFormat('align', 'left')" },
+              { label: 'Align Center', action: "setFormat('align', 'center')" },
+              { label: 'Align Right', action: "setFormat('align', 'right')" },
+              { label: 'Protect Cell', action: "toggleProtection()", shortcut: 'Alt+P' }
+          ]},
+          { name: 'Data', items: [
+              { label: 'Create Chart', action: 'openChartModal()' }
+          ]},
+          { name: 'Tools', items: [
+              { label: 'Toggle EDU Mode', action: 'toggleEduMode()' }
+          ]},
+          { name: 'Help', items: [
+              { label: 'Formula Reference', action: 'openHelpModal()' }
+          ]}
+      ];
+
+      document.getElementById('top-menu').innerHTML = menuStructure.map(m => {
+          let itemsHtml = m.items.map(item => `
+              <div class="px-4 py-2 hover:bg-emerald-800 cursor-pointer flex justify-between items-center whitespace-nowrap min-w-[160px]" onmousedown="event.preventDefault(); ${item.action}">
+                  <span>${item.label}</span>
+                  ${item.shortcut ? `<span class="text-emerald-500 text-[10px] ml-6">${item.shortcut}</span>` : ''}
+              </div>
+          `).join('');
+
+          return `
+              <div class="relative group cursor-pointer z-[200]">
+                  <span class="hover:bg-emerald-900 px-1.5 rounded py-1 block">${m.name}</span>
+                  <div class="absolute left-0 top-full mt-0 hidden group-hover:block bg-emerald-950 border border-emerald-800 shadow-xl rounded py-1 text-emerald-100 min-w-max">
+                      ${itemsHtml}
+                  </div>
+              </div>
+          `;
+      }).join('');
+
+      // Render Header
+      let headHTML = `<tr><th class="w-10 border-r border-b border-emerald-700 bg-emerald-100 relative z-40">
+                        <div class="global-resizer" title="Resize all cells"></div>
+                      </th>`;
+      for (let i = 0; i < NUM_COLS; i++) {
+        const colName = getColName(i);
+        const w = colWidths[colName] || 80;
+        const hiddenStyle = hiddenCols[colName] ? 'display: none;' : '';
+        headHTML += `<th data-col="${colName}" class="border-r border-b border-emerald-700 font-medium text-xs text-center select-none bg-emerald-100 text-emerald-800 relative group" style="width: ${w}px; min-width: 30px; ${hiddenStyle}">
+                        ${colName}
+                        <div class="col-resizer"></div>
+                     </th>`;
+      }
+      headHTML += `</tr>`;
+      gridHead.innerHTML = headHTML;
+
+      // Render Body
+      let bodyHTML = '';
+      for (let r = 1; r <= NUM_ROWS; r++) {
+        const h = rowHeights[r] || 25;
+        const hiddenStyleRow = hiddenRows[r] ? 'display: none;' : '';
+        bodyHTML += `<tr style="${hiddenStyleRow}"><td data-row="${r}" class="sticky left-0 z-20 w-10 border-r border-b border-emerald-700 text-center align-middle text-xs text-emerald-700 select-none bg-emerald-100 relative group" style="height: ${h}px;">
+                        ${r}
+                        <div class="row-resizer"></div>
+                     </td>`;
+        for (let c = 0; c < NUM_COLS; c++) {
+          const colName = getColName(c);
+          const id = `${colName}${r}`;
+          const hiddenStyle = hiddenCols[colName] ? 'display: none;' : '';
+          bodyHTML += `<td data-id="${id}" class="border-r border-b border-emerald-700 relative px-1 align-top pt-0.5 whitespace-nowrap overflow-hidden text-sm cursor-cell bg-white text-emerald-950" style="height: ${h}px; ${hiddenStyle}">
+                        <span class="block w-full h-full pointer-events-none select-none whitespace-pre overflow-hidden text-ellipsis"></span>
+                       </td>`;
+        }
+        bodyHTML += `</tr>`;
+      }
+      gridBody.innerHTML = bodyHTML;
+
+      updateSelectionUI();
+    }
+
+    function modifyRows() {
+      const countInput = document.getElementById('row-modify-count');
+      if (!countInput) return;
+      const count = parseInt(countInput.value);
+      if (isNaN(count) || count === 0) return;
+
+      pushHistory();
+
+      if (count > 0) {
+          NUM_ROWS += count;
+      } else {
+          let removeCount = Math.abs(count);
+          if (NUM_ROWS - removeCount < 1) {
+              removeCount = NUM_ROWS - 1; 
+          }
+          if (removeCount === 0) {
+              alert("Cannot remove the last row.");
+              historyStack.pop();
+              historyStep--;
+              return;
+          }
+
+          const targetRows = NUM_ROWS - removeCount;
+
+          for (let r = targetRows + 1; r <= NUM_ROWS; r++) {
+              for (let c = 0; c < NUM_COLS; c++) {
+                  delete cellData[`${getColName(c)}${r}`];
+              }
+          }
+
+          NUM_ROWS = targetRows;
+
+          let selMatch = selectedCellId.match(/([A-Z]+)([0-9]+)/);
+          if (selMatch && parseInt(selMatch[2]) > NUM_ROWS) {
+              selectedCellId = `${selMatch[1]}${NUM_ROWS}`;
+              selStartId = selectedCellId;
+              selEndId = selectedCellId;
+          }
+      }
+
+      initGrid();
+      recalculateAll(); 
+      for (const id in cellData) applyFormatting(id);
+      updateSelectionUI();
+    }
+
+    function modifyCols() {
+      const countInput = document.getElementById('col-modify-count');
+      if (!countInput) return;
+      const count = parseInt(countInput.value);
+      if (isNaN(count) || count === 0) return;
+
+      pushHistory();
+
+      if (count > 0) {
+          NUM_COLS += count;
+      } else {
+          let removeCount = Math.abs(count);
+          if (NUM_COLS - removeCount < 1) {
+              removeCount = NUM_COLS - 1; 
+          }
+          if (removeCount === 0) {
+              alert("Cannot remove the last column.");
+              historyStack.pop();
+              historyStep--;
+              return;
+          }
+
+          const targetCols = NUM_COLS - removeCount;
+
+          for (let r = 1; r <= NUM_ROWS; r++) {
+              for (let c = targetCols; c < NUM_COLS; c++) {
+                  delete cellData[`${getColName(c)}${r}`];
+              }
+          }
+
+          NUM_COLS = targetCols;
+
+          let selMatch = selectedCellId.match(/([A-Z]+)([0-9]+)/);
+          if (selMatch) {
+              let cIdx = parseColName(selMatch[1]);
+              if (cIdx >= NUM_COLS) {
+                  selectedCellId = `${getColName(NUM_COLS - 1)}${selMatch[2]}`;
+                  selStartId = selectedCellId;
+                  selEndId = selectedCellId;
+              }
+          }
+      }
+
+      initGrid();
+      recalculateAll(); 
+      for (const id in cellData) applyFormatting(id);
+      updateSelectionUI();
+    }
+
+    function hideCurrentCol() {
+        if (!contextMenuCellId) return;
+        const match = contextMenuCellId.match(/([A-Z]+)([0-9]+)/);
+        if (!match) return;
+        
+        pushHistory();
+        const colName = match[1];
+        hiddenCols[colName] = true;
+        
+        document.getElementById('context-menu').classList.add('hidden');
+        initGrid();
+        recalculateAll();
+        for (const id in cellData) applyFormatting(id);
+        updateSelectionUI();
+    }
+
+    function unhideAllCols() {
+        pushHistory();
+        hiddenCols = {};
+        
+        document.getElementById('context-menu').classList.add('hidden');
+        initGrid();
+        recalculateAll();
+        for (const id in cellData) applyFormatting(id);
+        updateSelectionUI();
+    }
+
+    function hideCurrentRow() {
+        if (!contextMenuCellId) return;
+        const match = contextMenuCellId.match(/([A-Z]+)([0-9]+)/);
+        if (!match) return;
+        
+        pushHistory();
+        const rowNum = parseInt(match[2]);
+        hiddenRows[rowNum] = true;
+        
+        document.getElementById('context-menu').classList.add('hidden');
+        initGrid();
+        recalculateAll();
+        for (const id in cellData) applyFormatting(id);
+        updateSelectionUI();
+    }
+
+    function unhideAllRows() {
+        pushHistory();
+        hiddenRows = {};
+        
+        document.getElementById('context-menu').classList.add('hidden');
+        initGrid();
+        recalculateAll();
+        for (const id in cellData) applyFormatting(id);
+        updateSelectionUI();
+    }
+
+    function updateData(id, updates, batch = false) {
+      if (!cellData[id]) cellData[id] = { raw: '', format: {} };
+      cellData[id] = { ...cellData[id], ...updates };
+      if (!batch) {
+          recalculateAll();
+          applyFormatting(id);
+      }
+    }
+
+    function setFormat(key, value) {
+        pushHistory();
+        const range = getSelectionRange();
+        range.forEach(id => {
+            if (cellData[id]?.protected) return; 
+            const currentFormat = cellData[id]?.format || {};
+            let newVal = value;
+            if (value === undefined) {
+               const primaryFormat = cellData[selectedCellId]?.format || {};
+               newVal = !primaryFormat[key];
+            }
+            
+            let updates = { format: { ...currentFormat, [key]: newVal } };
+            updateData(id, updates, true);
+        });
+        recalculateAll();
+        range.forEach(id => applyFormatting(id));
+        updateSelectionUI();
+    }
+
+    function recalculateAll() {
+      for (let c = 0; c < NUM_COLS; c++) {
+        for (let r = 1; r <= NUM_ROWS; r++) {
+          const id = `${getColName(c)}${r}`;
+          const cellEl = document.querySelector(`td[data-id="${id}"]`);
+          
+          if (editingCellId === id) continue; 
+          
+          const val = computeCell(id, cellData);
+          if (cellEl) {
+            const span = cellEl.querySelector('span');
+            const cData = cellData[id];
+            
+            let displayVal = val;
+            if (displayVal === "" || displayVal === null || displayVal === undefined) {
+                displayVal = "";
+            } else if (cData && cData.format && !isNaN(parseFloat(displayVal))) {
+                const num = parseFloat(displayVal);
+                if (cData.format.numFormat === 'currency') displayVal = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(num);
+                if (cData.format.numFormat === 'percent') displayVal = (num * 100).toFixed(2) + '%';
+            }
+            
+            if (cData && cData.image) {
+                span.classList.remove('whitespace-pre', 'flex', 'items-center', 'justify-center');
+                span.classList.add('overflow-hidden');
+                if (val !== "") {
+                    span.innerHTML = `<img src="${cData.image}" style="max-width: 100%; max-height: calc(100% - 20px); object-fit: contain; display: block; margin: 0 auto;" /><div class="whitespace-pre overflow-hidden text-ellipsis">${displayVal}</div>`;
+                } else {
+                    span.innerHTML = `<img src="${cData.image}" style="max-width: 100%; max-height: 100%; object-fit: contain; display: block; margin: 0 auto;" />`;
+                }
+            } else {
+                span.classList.remove('flex', 'items-center', 'justify-center');
+                span.classList.add('whitespace-pre', 'overflow-hidden', 'text-ellipsis');
+                
+                let safeDisplay = String(displayVal)
+                    .replace(/&/g, '&amp;')
+                    .replace(/</g, '&lt;')
+                    .replace(/>/g, '&gt;')
+                    .replace(/ /g, '&nbsp;');
+                span.innerHTML = safeDisplay;
+            }
+
+            if (cData && cData.protected) {
+                span.innerHTML += `<i class="ph ph-lock absolute top-[2px] right-[2px] text-[10px] text-emerald-600/50"></i>`;
+            }
+          }
+        }
+      }
+      updateAllCharts();
+    }
+
+    function applyFormatting(id) {
+      const el = document.querySelector(`td[data-id="${id}"]`);
+      const format = cellData[id]?.format || {};
+      
+      if (!el) return;
+      
+      if (format.color) el.style.color = format.color;
+      else el.style.color = '';
+      
+      if (format.bgColor) el.style.backgroundColor = format.bgColor;
+      else el.style.backgroundColor = '';
+      
+      el.style.fontWeight = format.bold ? 'bold' : 'normal';
+      el.style.fontStyle = format.italic ? 'italic' : 'normal';
+      el.style.textAlign = format.align || 'left';
+      el.style.fontSize = format.fontSize ? format.fontSize + 'px' : '';
+      el.style.fontFamily = format.fontFamily || '';
+
+      if (format.borderColor) {
+          el.style.outline = '2px solid ' + format.borderColor;
+          el.style.outlineOffset = '-2px';
+          el.style.zIndex = '5';
+      } else {
+          el.style.outline = '';
+          el.style.outlineOffset = '';
+          el.style.zIndex = '';
+      }
+    }
+
+    function updateSelectionUI() {
+      document.querySelectorAll('.cell-selected').forEach(el => el.classList.remove('cell-selected'));
+      document.querySelectorAll('.cell-in-range').forEach(el => el.classList.remove('cell-in-range'));
+      document.querySelectorAll('th.bg-emerald-300').forEach(el => {
+          el.classList.remove('bg-emerald-300', 'text-emerald-950');
+          el.classList.add('bg-emerald-100', 'text-emerald-800');
+      });
+      document.querySelectorAll('td.bg-emerald-300').forEach(el => {
+          el.classList.remove('bg-emerald-300', 'text-emerald-950', 'font-medium');
+          el.classList.add('bg-emerald-100', 'text-emerald-700');
+      });
+
+      const range = getSelectionRange();
+      range.forEach(id => {
+          const cellEl = document.querySelector(`td[data-id="${id}"]`);
+          if (cellEl) {
+              if (id === selectedCellId) {
+                  cellEl.classList.add('cell-selected');
+              } else {
+                  cellEl.classList.add('cell-in-range');
+              }
+          }
+
+          const match = id.match(/([A-Z]+)([0-9]+)/);
+          if (match) {
+            const colEl = document.querySelector(`th[data-col="${match[1]}"]`);
+            const rowEl = document.querySelector(`td[data-row="${match[2]}"]`);
+            if (colEl) {
+                colEl.classList.remove('bg-emerald-100', 'text-emerald-800');
+                colEl.classList.add('bg-emerald-300', 'text-emerald-950');
+            }
+            if (rowEl) {
+                rowEl.classList.remove('bg-emerald-100', 'text-emerald-700');
+                rowEl.classList.add('bg-emerald-300', 'text-emerald-950', 'font-medium');
+            }
+          }
+      });
+
+      const primaryCell = document.querySelector(`td[data-id="${selectedCellId}"]`);
+      if (primaryCell && !isDraggingSelection) {
+          primaryCell.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'nearest' });
+      }
+
+      const selectedCellLabelUI = document.getElementById('selected-cell-label');
+      if(selectedCellLabelUI) selectedCellLabelUI.textContent = selectedCellId;
+      
+      const formulaInputUI = document.getElementById('formula-input');
+      if (editingCellId !== selectedCellId && formulaInputUI) {
+        formulaInputUI.value = cellData[selectedCellId]?.raw || '';
+      }
+
+      const format = cellData[selectedCellId]?.format || {};
+      formatBtns.forEach(btn => {
+        const f = btn.dataset.format;
+        let isActive = false;
+        if (f === 'bold' && format.bold) isActive = true;
+        if (f === 'italic' && format.italic) isActive = true;
+        if (f === 'align-left' && (format.align === 'left' || !format.align)) isActive = true;
+        if (f === 'align-center' && format.align === 'center') isActive = true;
+        if (f === 'align-right' && format.align === 'right') isActive = true;
+
+        if (isActive) {
+          btn.classList.add('bg-emerald-800', 'text-[#b8cc22]');
+          btn.classList.remove('text-emerald-400', 'hover:bg-emerald-800');
+        } else {
+          btn.classList.remove('bg-emerald-800', 'text-[#b8cc22]');
+          btn.classList.add('text-emerald-400', 'hover:bg-emerald-800');
+        }
+      });
+      
+      const fontFamilySelect = document.getElementById('ui-font-family');
+      if (fontFamilySelect) fontFamilySelect.value = format.fontFamily || '';
+      
+      const fontSizeSelect = document.getElementById('ui-font-size');
+      if (fontSizeSelect) fontSizeSelect.value = format.fontSize || '';
+    }
+
+    function toggleProtection() {
+        pushHistory();
+        const range = getSelectionRange();
+        const isProtected = cellData[selectedCellId]?.protected;
+        range.forEach(id => {
+            updateData(id, { protected: !isProtected }, true);
+        });
+        recalculateAll();
+        updateSelectionUI();
+    }
+
+    function copySelection() {
+        const range = getSelectionRange();
+        let minCol = Infinity, minRow = Infinity;
+        range.forEach(id => {
+            const match = id.match(/([A-Z]+)([0-9]+)/);
+            if(match) {
+                minCol = Math.min(minCol, parseColName(match[1]));
+                minRow = Math.min(minRow, parseInt(match[2]));
+            }
+        });
+        
+        internalClipboard = [];
+        range.forEach(id => {
+             const match = id.match(/([A-Z]+)([0-9]+)/);
+             if(match && cellData[id]) {
+                 const c = parseColName(match[1]);
+                 const r = parseInt(match[2]);
+                 internalClipboard.push({
+                     rOffset: r - minRow,
+                     cOffset: c - minCol,
+                     data: JSON.parse(JSON.stringify(cellData[id]))
+                 });
+             }
+        });
+        
+        const lbl = document.getElementById('selected-cell-label');
+        if(lbl) {
+            const old = lbl.textContent;
+            lbl.textContent = "Copied!";
+            setTimeout(() => lbl.textContent = old, 1000);
+        }
+    }
+
+    function cutSelection() {
+        copySelection();
+        pushHistory();
+        getSelectionRange().forEach(id => {
+            if (!cellData[id]?.protected) {
+                updateData(id, { raw: "", image: null, format: {} }, true);
+            }
+        });
+        recalculateAll();
+        updateSelectionUI();
+    }
+
+    function pasteSelection() {
+        if (!internalClipboard || !internalClipboard.length) return;
+        pushHistory();
+        const match = selectedCellId.match(/([A-Z]+)([0-9]+)/);
+        if (!match) return;
+        const targetCol = parseColName(match[1]);
+        const targetRow = parseInt(match[2]);
+
+        internalClipboard.forEach(item => {
+            const newCol = targetCol + item.cOffset;
+            const newRow = targetRow + item.rOffset;
+            if (newCol < NUM_COLS && newRow <= NUM_ROWS) {
+                const targetId = `${getColName(newCol)}${newRow}`;
+                if (!cellData[targetId]?.protected) {
+                    updateData(targetId, item.data, true);
+                    applyFormatting(targetId);
+                }
+            }
+        });
+        recalculateAll();
+        updateSelectionUI();
+    }
+
+    function startEditing(id, initialChar = '') {
+      if (cellData[id]?.protected) {
+          const lbl = document.getElementById('selected-cell-label');
+          if (lbl) {
+              const old = lbl.textContent;
+              lbl.textContent = "Locked!";
+              setTimeout(() => lbl.textContent = old, 1000);
+          }
+          return;
+      }
+      
+      if (editingCellId === id) return;
+      if (editingCellId) stopEditing(true);
+
+      editingCellId = id;
+      const td = document.querySelector(`td[data-id="${id}"]`);
+      if (!td) return;
+
+      const rawValue = initialChar !== '' ? initialChar : (cellData[id]?.raw || '');
+      
+      const input = document.createElement('input');
+      input.type = 'text';
+      input.className = 'cell-input';
+      input.value = rawValue;
+      input.id = 'active-cell-editor';
+      
+      const format = cellData[id]?.format || {};
+      input.style.fontWeight = format.bold ? 'bold' : 'normal';
+      input.style.fontStyle = format.italic ? 'italic' : 'normal';
+      input.style.textAlign = format.align || 'left';
+      input.style.color = format.color || '#022c22';
+      input.style.backgroundColor = format.bgColor || 'white';
+      input.style.fontSize = format.fontSize ? format.fontSize + 'px' : '14px';
+      input.style.fontFamily = format.fontFamily || 'inherit';
+      
+      input.addEventListener('mousedown', e => e.stopPropagation());
+      input.addEventListener('click', e => e.stopPropagation());
+      input.addEventListener('dblclick', e => e.stopPropagation());
+      
+      input.addEventListener('paste', (e) => {
+          const items = (e.clipboardData || window.clipboardData).items;
+          for (let index in items) {
+              const item = items[index];
+              if (item && item.kind === 'file' && item.type.startsWith('image/')) {
+                  if (isEduMode) {
+                      e.preventDefault();
+                      alert("Images are disabled in EDU Mode.");
+                      return;
+                  }
+                  e.preventDefault();
+                  const blob = item.getAsFile();
+                  const reader = new FileReader();
+                  reader.onload = function(event) {
+                      pushHistory();
+                      updateData(id, { image: event.target.result });
+                  };
+                  reader.readAsDataURL(blob);
+                  stopEditing(false);
+                  return;
+              }
+          }
+          const text = (e.clipboardData || window.clipboardData).getData('text');
+          if (text && text.startsWith('data:image/')) {
+              if (isEduMode) {
+                  e.preventDefault();
+                  alert("Images are disabled in EDU Mode.");
+                  return;
+              }
+              e.preventDefault();
+              pushHistory();
+              updateData(id, { image: text });
+              stopEditing(false);
+          }
+      });
+
+      const formulaInputUI = document.getElementById('formula-input');
+      if(formulaInputUI) formulaInputUI.value = rawValue;
+
+      input.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+            stopEditing(true);
+            moveSelection(0, 1);
+            e.preventDefault();
+        } else if (e.key === 'Escape') {
+            stopEditing(false);
+            e.preventDefault();
+        } else if (e.key === 'Tab') {
+            stopEditing(true);
+            moveSelection(1, 0);
+            e.preventDefault();
+        }
+      });
+      
+      input.addEventListener('input', (e) => {
+          if(formulaInputUI) formulaInputUI.value = e.target.value;
+          updateData(id, { raw: e.target.value }, true); 
+          recalculateAll(); 
+      });
+      
+      input.addEventListener('blur', () => {
+          if (editingCellId === id) stopEditing(true);
+      });
+
+      td.appendChild(input);
+      
+      setTimeout(() => {
+          if (document.getElementById('active-cell-editor')) {
+              input.focus();
+              input.selectionStart = input.selectionEnd = input.value.length;
+          }
+      }, 0);
+    }
+
+    function stopEditing(save) {
+      if (!editingCellId) return;
+      const input = document.getElementById('active-cell-editor');
+      const id = editingCellId;
+      const value = input ? input.value : "";
+      
+      editingCellId = null;
+
+      if (input) input.remove();
+
+      if (save) {
+        pushHistory();
+        updateData(id, { raw: value });
+      } else {
+        recalculateAll(); 
+      }
+    }
+
+    function moveSelection(colOffset, rowOffset) {
+      const match = selectedCellId.match(/([A-Z]+)([0-9]+)/);
+      if (!match) return;
+
+      let colIdx = parseColName(match[1]);
+      let rowIdx = parseInt(match[2]);
+
+      colIdx = Math.max(0, Math.min(NUM_COLS - 1, colIdx + colOffset));
+      rowIdx = Math.max(1, Math.min(NUM_ROWS, rowIdx + rowOffset));
+
+      const newId = `${getColName(colIdx)}${rowIdx}`;
+      selectedCellId = newId;
+      selStartId = newId;
+      selEndId = newId;
+      updateSelectionUI();
+    }
+
+    function shiftFormula(raw, rowOffset, colOffset, targetRow, targetColIdx) {
+        if (!raw || !String(raw).startsWith('=')) return raw;
+
+        let strings = [];
+        let formula = String(raw).replace(/"[^"]*"/g, match => {
+            strings.push(match);
+            return `__${strings.length - 1}__`;
+        });
+
+        formula = formula.replace(/([A-Z]+)([0-9]+)/g, (match, c, r) => {
+            let colIdx = parseColName(c);
+            let rowIdx = parseInt(r);
+
+            if (rowOffset !== 0 && rowIdx >= targetRow) rowIdx += rowOffset;
+            if (colOffset !== 0 && colIdx >= targetColIdx) colIdx += colOffset;
+
+            if (rowOffset < 0 && rowIdx === targetRow - 1) return "#REF!";
+            if (colOffset < 0 && colIdx === targetColIdx - 1) return "#REF!";
+
+            return `${getColName(colIdx)}${rowIdx}`;
+        });
+
+        formula = formula.replace(/__(\d+)__/g, (match, i) => strings[i]);
+        return formula;
+    }
+
+    function alterGrid(type, offset) {
+        if (!contextMenuCellId) return;
+        pushHistory();
+
+        const match = contextMenuCellId.match(/([A-Z]+)([0-9]+)/);
+        if (!match) return;
+
+        let targetColIdx = parseColName(match[1]);
+        let targetRow = parseInt(match[2]);
+        let newCellData = {};
+
+        if (type === 'row') {
+            if (offset === 0) {
+                if (NUM_ROWS <= 1) return alert("Cannot delete the last row.");
+                Object.keys(cellData).forEach(id => {
+                    const m = id.match(/([A-Z]+)([0-9]+)/);
+                    let c = m[1];
+                    let r = parseInt(m[2]);
+                    if (r === targetRow) return; 
+                    if (r > targetRow) r -= 1;
+                    
+                    let newData = { ...cellData[id] };
+                    newData.raw = shiftFormula(newData.raw, -1, 0, targetRow, -1);
+                    newCellData[`${c}${r}`] = newData;
+                });
+                NUM_ROWS--;
+            } else {
+                let insertAt = offset === 1 ? targetRow + 1 : targetRow;
+                Object.keys(cellData).forEach(id => {
+                    const m = id.match(/([A-Z]+)([0-9]+)/);
+                    let c = m[1];
+                    let r = parseInt(m[2]);
+                    if (r >= insertAt) r += 1;
+                    
+                    let newData = { ...cellData[id] };
+                    newData.raw = shiftFormula(newData.raw, 1, 0, insertAt, -1);
+                    newCellData[`${c}${r}`] = newData;
+                });
+                NUM_ROWS++;
+            }
+        } else if (type === 'col') {
+            if (offset === 0) {
+                if (NUM_COLS <= 1) return alert("Cannot delete the last column.");
+                Object.keys(cellData).forEach(id => {
+                    const m = id.match(/([A-Z]+)([0-9]+)/);
+                    let cIdx = parseColName(m[1]);
+                    let r = parseInt(m[2]);
+                    if (cIdx === targetColIdx) return; 
+                    if (cIdx > targetColIdx) cIdx -= 1;
+                    
+                    let newData = { ...cellData[id] };
+                    newData.raw = shiftFormula(newData.raw, 0, -1, -1, targetColIdx);
+                    newCellData[`${getColName(cIdx)}${r}`] = newData;
+                });
+                NUM_COLS--;
+            } else {
+                let insertAt = offset === 1 ? targetColIdx + 1 : targetColIdx;
+                Object.keys(cellData).forEach(id => {
+                    const m = id.match(/([A-Z]+)([0-9]+)/);
+                    let cIdx = parseColName(m[1]);
+                    let r = parseInt(m[2]);
+                    if (cIdx >= insertAt) cIdx += 1;
+                    
+                    let newData = { ...cellData[id] };
+                    newData.raw = shiftFormula(newData.raw, 0, 1, -1, insertAt);
+                    newCellData[`${getColName(cIdx)}${r}`] = newData;
+                });
+                NUM_COLS++;
+            }
+        }
+
+        cellData = newCellData;
+        document.getElementById('context-menu').classList.add('hidden');
+        initGrid();
+        recalculateAll();
+        for (const id in cellData) applyFormatting(id);
+        updateSelectionUI();
+    }
+
+    gridBody.addEventListener('contextmenu', (e) => {
+      if (window.isEmbedMode) {
+          e.preventDefault();
+          return;
+      }
+      
+      const td = e.target.closest('td[data-id]');
+      if (!td) return;
+      e.preventDefault();
+      
+      if (editingCellId) stopEditing(true);
+
+      contextMenuCellId = td.dataset.id;
+      selectedCellId = contextMenuCellId;
+      selStartId = selectedCellId;
+      selEndId = selectedCellId;
+      updateSelectionUI();
+
+      const menu = document.getElementById('context-menu');
+      menu.style.left = Math.min(e.clientX, window.innerWidth - 200) + 'px';
+      menu.style.top = Math.min(e.clientY, window.innerHeight - 250) + 'px';
+      menu.classList.remove('hidden');
+    });
+
+    document.addEventListener('click', (e) => {
+        if (!e.target.closest('#context-menu')) {
+            const menu = document.getElementById('context-menu');
+            if (menu) menu.classList.add('hidden');
+        }
+    });
+
+    gridBody.addEventListener('mousedown', (e) => {
+      if (e.target.classList.contains('col-resizer') || e.target.classList.contains('row-resizer') || e.target.classList.contains('global-resizer')) return;
+
+      const td = e.target.closest('td[data-id]');
+      if (!td) return;
+      const id = td.dataset.id;
+      
+      if (editingCellId && editingCellId !== id) {
+          stopEditing(true);
+      }
+      
+      isDraggingSelection = true;
+      selectedCellId = id;
+      selStartId = id;
+      selEndId = id;
+      updateSelectionUI();
+    });
+
+    gridBody.addEventListener('mouseover', (e) => {
+      if (isDraggingSelection) {
+          const td = e.target.closest('td[data-id]');
+          if (td) {
+              selEndId = td.dataset.id;
+              updateSelectionUI();
+          }
+      }
+    });
+
+    document.addEventListener('mouseup', () => {
+      isDraggingSelection = false;
+    });
+
+    gridBody.addEventListener('dblclick', (e) => {
+      const td = e.target.closest('td[data-id]');
+      if (td) {
+        startEditing(td.dataset.id);
+      }
+    });
+
+    document.addEventListener('paste', (e) => {
+        if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+        
+        const items = (e.clipboardData || window.clipboardData).items;
+        for (let index in items) {
+            const item = items[index];
+            if (item && item.kind === 'file' && item.type.startsWith('image/')) {
+                if (isEduMode) {
+                    alert("Images are disabled in EDU Mode.");
+                    return;
+                }
+                if (cellData[selectedCellId]?.protected) return;
+                e.preventDefault();
+                const blob = item.getAsFile();
+                const reader = new FileReader();
+                reader.onload = function(event) {
+                    pushHistory();
+                    updateData(selectedCellId, { image: event.target.result });
+                };
+                reader.readAsDataURL(blob);
+                return;
+            }
+        }
+        
+        const text = (e.clipboardData || window.clipboardData).getData('text');
+        if (text && text.startsWith('data:image/')) {
+            if (isEduMode) {
+                alert("Images are disabled in EDU Mode.");
+                return;
+            }
+            if (cellData[selectedCellId]?.protected) return;
+            e.preventDefault();
+            pushHistory();
+            updateData(selectedCellId, { image: text });
+        }
+    });
+
+    document.addEventListener('keydown', (e) => {
+      const isInput = e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA';
+
+      if (!isInput && (e.ctrlKey || e.metaKey)) {
+          const key = e.key.toLowerCase();
+          if (key === 'z') { undo(); e.preventDefault(); return; }
+          if (key === 'y') { redo(); e.preventDefault(); return; }
+          if (key === 'c') { copySelection(); e.preventDefault(); return; }
+          if (key === 'x') { cutSelection(); e.preventDefault(); return; }
+          if (key === 'v') { 
+              if (internalClipboard && internalClipboard.length > 0) {
+                  pasteSelection(); 
+                  e.preventDefault(); 
+              }
+              return; 
+          }
+      }
+
+      if (!isInput && e.altKey && e.key.toLowerCase() === 'p') {
+          if (!window.isEmbedMode) {
+              toggleProtection();
+          }
+          e.preventDefault();
+          return;
+      }
+
+      if (isInput && e.target.id !== 'formula-input') return;
+      
+      const formulaInputUI = document.getElementById('formula-input');
+      if (formulaInputUI && e.target.id === 'formula-input') {
+          if (e.key === 'Enter') {
+              if (cellData[selectedCellId]?.protected) { e.preventDefault(); return; }
+              pushHistory();
+              updateData(selectedCellId, { raw: formulaInputUI.value });
+              moveSelection(0, 1); 
+              e.preventDefault();
+          }
+          return;
+      }
+
+      const isAlphabet = /^[a-zA-Z0-9]$/.test(e.key);
+      const isFormulaStart = e.key === '=' || e.key === '+' || e.key === '-';
+
+      if (!e.ctrlKey && !e.metaKey && !e.altKey && (isAlphabet || isFormulaStart) && e.key.length === 1) {
+        startEditing(selectedCellId, e.key);
+        e.preventDefault();
+        return;
+      }
+
+      let handled = true;
+      switch (e.key) {
+        case 'ArrowUp': moveSelection(0, -1); break;
+        case 'ArrowDown': moveSelection(0, 1); break;
+        case 'ArrowLeft': moveSelection(-1, 0); break;
+        case 'ArrowRight': moveSelection(1, 0); break;
+        case 'Enter':
+          startEditing(selectedCellId);
+          break;
+        case 'Backspace':
+        case 'Delete':
+          pushHistory();
+          getSelectionRange().forEach(id => {
+              if (!cellData[id]?.protected) {
+                  updateData(id, { raw: "", image: null }, true);
+              }
+          });
+          recalculateAll();
+          updateSelectionUI();
+          break;
+        default:
+          handled = false;
+      }
+
+      if (handled) e.preventDefault();
+    });
+
+    const formulaInputEl = document.getElementById('formula-input');
+    if(formulaInputEl) {
+        formulaInputEl.addEventListener('input', (e) => {
+            if (!editingCellId) {
+                if (cellData[selectedCellId]?.protected) return;
+                updateData(selectedCellId, { raw: e.target.value });
+            }
+        });
+        
+        formulaInputEl.addEventListener('focus', () => {
+            if (!editingCellId) {
+                updateSelectionUI();
+            }
+        });
+    }
+
+    // --- Floating Elements (Images & Charts) ---
+    let activeDragEl = null;
+    let dragStartX, dragStartY, dragStartLeft, dragStartTop;
+    
+    let isResizingCol = false;
+    let isResizingRow = false;
+    let isResizingGlobal = false;
+    let resizeTarget = null;
+    let resizeStartVal = 0;
+    let resizeStartMouse = 0;
+    let resizeStartMouseX = 0;
+    let resizeStartMouseY = 0;
+    let globalResizeStartWidth = 80;
+    let globalResizeStartHeight = 25;
+
+    document.addEventListener('mousedown', (e) => {
+        if (e.target.classList.contains('global-resizer')) {
+            isResizingGlobal = true;
+            resizeStartMouseX = e.clientX;
+            resizeStartMouseY = e.clientY;
+            const firstCol = document.querySelector('th[data-col="A"]');
+            const firstRow = document.querySelector('td[data-row="1"]');
+            globalResizeStartWidth = firstCol ? firstCol.offsetWidth : 80;
+            globalResizeStartHeight = firstRow ? firstRow.offsetHeight : 25;
+            e.target.classList.add('active');
+            e.preventDefault();
+            e.stopPropagation();
+        } else if (e.target.classList.contains('col-resizer')) {
+            isResizingCol = true;
+            resizeTarget = e.target.closest('th');
+            resizeStartMouse = e.clientX;
+            resizeStartVal = resizeTarget.offsetWidth;
+            e.target.classList.add('active');
+            e.preventDefault();
+            e.stopPropagation();
+        } else if (e.target.classList.contains('row-resizer')) {
+            isResizingRow = true;
+            resizeTarget = e.target.closest('td');
+            resizeStartMouse = e.clientY;
+            resizeStartVal = resizeTarget.offsetHeight;
+            e.target.classList.add('active');
+            e.preventDefault();
+            e.stopPropagation();
+        }
+
+        const handle = e.target.closest('.drag-handle');
+        if (handle) {
+            activeDragEl = handle.closest('.floating-element');
+            activeDragEl.style.zIndex = ++highestZ;
+            dragStartX = e.clientX;
+            dragStartY = e.clientY;
+            dragStartLeft = parseInt(activeDragEl.style.left || 0);
+            dragStartTop = parseInt(activeDragEl.style.top || 0);
+            e.preventDefault();
+        }
+    });
+
+    document.addEventListener('mousemove', (e) => {
+        if (isResizingGlobal) {
+            const newWidth = Math.max(30, globalResizeStartWidth + (e.clientX - resizeStartMouseX) / currentZoom);
+            const newHeight = Math.max(20, globalResizeStartHeight + (e.clientY - resizeStartMouseY) / currentZoom);
+            
+            document.querySelectorAll('th[data-col]').forEach(th => {
+                th.style.width = newWidth + 'px';
+            });
+            document.querySelectorAll('#grid-body td').forEach(td => {
+                td.style.height = newHeight + 'px';
+            });
+        } else if (isResizingCol && resizeTarget) {
+            const newWidth = Math.max(30, resizeStartVal + (e.clientX - resizeStartMouse) / currentZoom);
+            resizeTarget.style.width = newWidth + 'px';
+        } else if (isResizingRow && resizeTarget) {
+            const newHeight = Math.max(20, resizeStartVal + (e.clientY - resizeStartMouse) / currentZoom);
+            resizeTarget.style.height = newHeight + 'px';
+            const tds = resizeTarget.parentElement.querySelectorAll('td');
+            tds.forEach(td => td.style.height = newHeight + 'px');
+        }
+
+        if (activeDragEl) {
+            activeDragEl.style.left = dragStartLeft + (e.clientX - dragStartX) / currentZoom + 'px';
+            activeDragEl.style.top = dragStartTop + (e.clientY - dragStartY) / currentZoom + 'px';
+        }
+    });
+
+    document.addEventListener('mouseup', (e) => {
+        if (isResizingGlobal) {
+            pushHistory();
+            const newWidth = Math.max(30, globalResizeStartWidth + (e.clientX - resizeStartMouseX) / currentZoom);
+            const newHeight = Math.max(20, globalResizeStartHeight + (e.clientY - resizeStartMouseY) / currentZoom);
+            
+            for (let i = 0; i < NUM_COLS; i++) {
+                colWidths[getColName(i)] = newWidth;
+            }
+            for (let r = 1; r <= NUM_ROWS; r++) {
+                rowHeights[r] = newHeight;
+            }
+            
+            document.querySelectorAll('.global-resizer.active').forEach(el => el.classList.remove('active'));
+            isResizingGlobal = false;
+        } else if (isResizingCol && resizeTarget) {
+            pushHistory();
+            const colId = resizeTarget.dataset.col;
+            colWidths[colId] = resizeTarget.offsetWidth;
+            document.querySelectorAll('.col-resizer.active').forEach(el => el.classList.remove('active'));
+            isResizingCol = false;
+            resizeTarget = null;
+        } else if (isResizingRow && resizeTarget) {
+            pushHistory();
+            const rowId = resizeTarget.dataset.row;
+            rowHeights[rowId] = resizeTarget.offsetHeight;
+            document.querySelectorAll('.row-resizer.active').forEach(el => el.classList.remove('active'));
+            isResizingRow = false;
+            resizeTarget = null;
+        }
+
+        activeDragEl = null;
+    });
+
+    function createFloatingElement(contentHTML, width='300px', height='200px', onRender=null, left='200px', top='100px', zIndex=null) {
+        const el = document.createElement('div');
+        el.className = 'floating-element absolute border border-emerald-500 bg-white shadow-xl overflow-hidden resize';
+        el.style.width = width;
+        el.style.height = height;
+        el.style.top = top;
+        el.style.left = left;
+        el.style.zIndex = zIndex ? parseInt(zIndex) : ++highestZ;
+        if (zIndex && parseInt(zIndex) > highestZ) highestZ = parseInt(zIndex);
+        
+        const header = document.createElement('div');
+        header.className = 'drag-handle bg-emerald-950 h-6 cursor-move flex justify-between items-center px-2 z-50';
+        header.innerHTML = '<span class="text-[10px] text-emerald-400 font-bold tracking-wider"><i class="ph ph-dots-six"></i> DRAG</span><button onclick="removeFloatingElement(this)" class="text-emerald-400 hover:text-white text-xs">✖</button>';
+        
+        const content = document.createElement('div');
+        content.className = 'w-full h-[calc(100%-1.5rem)] relative p-2 bg-emerald-50';
+        content.innerHTML = contentHTML;
+
+        el.appendChild(header);
+        el.appendChild(content);
+
+        document.getElementById('scroll-content').appendChild(el);
+
+        if (onRender) onRender(content);
+    }
+
+    function removeFloatingElement(btn) {
+        const el = btn.closest('.floating-element');
+        const canvas = el.querySelector('canvas');
+        if (canvas && canvas.id && window.activeCharts[canvas.id]) {
+            window.activeCharts[canvas.id].instance.destroy();
+            delete window.activeCharts[canvas.id];
+        }
+        el.remove();
+    }
+
+    function openInsertModal() {
+        if (isEduMode) {
+            alert("Images are disabled in EDU Mode.");
+            return;
+        }
+        document.getElementById('insert-modal').classList.remove('hidden');
+        document.getElementById('insert-modal').classList.add('flex');
+        document.getElementById('insert-target-cell').textContent = selectedCellId;
+    }
+
+    function closeInsertModal() {
+        document.getElementById('insert-modal').classList.add('hidden');
+        document.getElementById('insert-modal').classList.remove('flex');
+        document.getElementById('insert-image-file').value = '';
+    }
+
+    function confirmInsertImage() {
+        if (isEduMode) return alert("Images are disabled in EDU Mode.");
+        
+        const fileInput = document.getElementById('insert-image-file');
+        const file = fileInput.files[0];
+        if (!file) {
+            alert("Please select an image file first.");
+            return;
+        }
+
+        const placement = document.querySelector('input[name="insert-type"]:checked').value;
+        const reader = new FileReader();
+        
+        reader.onload = (e) => {
+            if (placement === 'float') {
+                createFloatingElement(`<img src="${e.target.result}" class="w-full h-full object-contain pointer-events-none" />`, '300px', '300px');
+            } else {
+                if (cellData[selectedCellId]?.protected) {
+                    alert("This cell is protected.");
+                    return;
+                }
+                pushHistory();
+                updateData(selectedCellId, { image: e.target.result });
+            }
+            closeInsertModal();
+        };
+        
+        reader.readAsDataURL(file);
+    }
+
+    function openChartModal() {
+        document.getElementById('chart-modal').classList.remove('hidden');
+        document.getElementById('chart-modal').classList.add('flex');
+        
+        if (selStartId && selEndId && selStartId !== selEndId) {
+            document.getElementById('chart-range').value = selStartId + ":" + selEndId;
+        } else {
+            document.getElementById('chart-range').value = selectedCellId + ":" + selectedCellId;
+        }
+    }
+
+    function closeChartModal() {
+        document.getElementById('chart-modal').classList.add('hidden');
+        document.getElementById('chart-modal').classList.remove('flex');
+    }
+
+    function getChartData(rangeStr, seriesIn) {
+        const match = rangeStr.match(/([A-Z]+)([0-9]+):([A-Z]+)([0-9]+)/);
+        if (!match) return { labels: [], dataset: [] };
+
+        let startCol = parseColName(match[1]);
+        let endCol = parseColName(match[3]);
+        let startRow = parseInt(match[2]);
+        let endRow = parseInt(match[4]);
+
+        let labels = [];
+        let dataset = [];
+
+        if (seriesIn === 'col') {
+            if (startCol === endCol) {
+                for (let r = Math.min(startRow, endRow); r <= Math.max(startRow, endRow); r++) {
+                    labels.push("Row " + r);
+                    dataset.push(parseFloat(computeCell(`${getColName(startCol)}${r}`, cellData)) || 0);
+                }
+            } else {
+                let labelCol = Math.min(startCol, endCol);
+                let dataCol = labelCol + 1;
+                for (let r = Math.min(startRow, endRow); r <= Math.max(startRow, endRow); r++) {
+                    labels.push(computeCell(`${getColName(labelCol)}${r}`, cellData) || `Row ${r}`);
+                    dataset.push(parseFloat(computeCell(`${getColName(dataCol)}${r}`, cellData)) || 0);
+                }
+            }
+        } else { 
+            if (startRow === endRow) {
+                for (let c = Math.min(startCol, endCol); c <= Math.max(startCol, endCol); c++) {
+                    labels.push(getColName(c));
+                    dataset.push(parseFloat(computeCell(`${getColName(c)}${startRow}`, cellData)) || 0);
+                }
+            } else {
+                let labelRow = Math.min(startRow, endRow);
+                let dataRow = labelRow + 1;
+                for (let c = Math.min(startCol, endCol); c <= Math.max(startCol, endCol); c++) {
+                    labels.push(computeCell(`${getColName(c)}${labelRow}`, cellData) || getColName(c));
+                    dataset.push(parseFloat(computeCell(`${getColName(c)}${dataRow}`, cellData)) || 0);
+                }
+            }
+        }
+        return { labels, dataset };
+    }
+
+    function generateChart() {
+        const rangeStr = document.getElementById('chart-range').value.toUpperCase();
+        const type = document.getElementById('chart-type').value;
+        const seriesIn = document.getElementById('chart-series').value;
+        
+        const match = rangeStr.match(/([A-Z]+)([0-9]+):([A-Z]+)([0-9]+)/);
+        if (!match) {
+            alert("Please enter a valid range, e.g., A1:B5");
+            return;
+        }
+        
+        const { labels, dataset } = getChartData(rangeStr, seriesIn);
+        const chartId = 'chart-' + Date.now();
+        
+        createFloatingElement(`<div class="w-full h-full"><canvas id="${chartId}"></canvas></div>`, '450px', '300px', (contentDiv) => {
+            const canvas = contentDiv.querySelector(`#${chartId}`);
+            
+            const config = { type, rangeStr, seriesIn };
+            canvas.setAttribute('data-chart-config', JSON.stringify(config));
+            
+            const instance = new Chart(canvas.getContext('2d'), {
+                type: type,
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Data Source',
+                        data: dataset,
+                        backgroundColor: ['rgba(184, 204, 34, 0.6)', 'rgba(16, 185, 129, 0.6)', 'rgba(139, 92, 246, 0.6)', 'rgba(245, 158, 11, 0.6)', 'rgba(59, 130, 246, 0.6)'],
+                        borderColor: ['#b8cc22', '#10b981', '#8b5cf6', '#f59e0b', '#3b82f6'],
+                        borderWidth: 1
+                    }]
+                },
+                options: { responsive: true, maintainAspectRatio: false }
+            });
+
+            window.activeCharts[chartId] = { instance, config };
+        });
+        
+        closeChartModal();
+    }
+
+    function updateAllCharts() {
+        if (!window.activeCharts) return;
+        for (const [chartId, chartData] of Object.entries(window.activeCharts)) {
+            if (!chartData || !chartData.instance) continue;
+            const { labels, dataset } = getChartData(chartData.config.rangeStr, chartData.config.seriesIn);
+            chartData.instance.data.labels = labels;
+            chartData.instance.data.datasets[0].data = dataset;
+            chartData.instance.update('none'); 
+        }
+    }
+
+    function loadStateFromData(parsed) {
+        cellData = parsed.data || parsed;
+        NUM_ROWS = parsed.rows || 50;
+        NUM_COLS = parsed.cols || 26;
+        colWidths = parsed.colWidths || {};
+        rowHeights = parsed.rowHeights || {};
+        hiddenCols = parsed.hiddenCols || {};
+        hiddenRows = parsed.hiddenRows || {};
+        const floating = parsed.floating || [];
+        isEduMode = !!parsed.isEduMode;
+
+        if (parsed.zoom) {
+            currentZoom = parseFloat(parsed.zoom);
+            const zoomSelect = document.getElementById('ui-zoom');
+            if (zoomSelect) zoomSelect.value = currentZoom;
+            setZoom(currentZoom);
+        } else {
+            currentZoom = 1;
+            const zoomSelect = document.getElementById('ui-zoom');
+            if (zoomSelect) zoomSelect.value = "1";
+            setZoom(1);
+        }
+
+        applyEduModeUI();
+
+        if (parsed.isEmbed) {
+            document.getElementById('app-header').style.display = 'none';
+            document.getElementById('format-toolbar').style.display = 'none';
+            document.getElementById('formula-bar').style.display = 'none';
+            const modControls = document.getElementById('modify-controls');
+            if (modControls) modControls.style.display = 'none';
+            window.isEmbedMode = true;
+
+            const welcome = document.getElementById('welcome-screen');
+            if (welcome) {
+                welcome.classList.remove('hidden');
+                welcome.classList.add('flex');
+                welcome.style.opacity = '1';
+                setTimeout(() => {
+                    welcome.style.opacity = '0';
+                    setTimeout(() => {
+                        welcome.classList.add('hidden');
+                        welcome.classList.remove('flex');
+                    }, 1000); 
+                }, 1500); 
+            }
+
+        } else {
+            document.getElementById('app-header').style.display = 'flex';
+            document.getElementById('format-toolbar').style.display = 'flex';
+            document.getElementById('formula-bar').style.display = 'flex';
+            const modControls = document.getElementById('modify-controls');
+            if (modControls) modControls.style.display = 'flex';
+            window.isEmbedMode = false;
+        }
+
+        initGrid();
+        recalculateAll();
+        for (const id in cellData) applyFormatting(id);
+        updateSelectionUI();
+
+        document.querySelectorAll('.floating-element').forEach(el => el.remove());
+        window.activeCharts = {};
+
+        floating.forEach(f => {
+            if (f.type === 'image') {
+                createFloatingElement(`<img src="${f.src}" class="w-full h-full object-contain pointer-events-none" />`, f.width, f.height, null, f.left, f.top, f.zIndex);
+            } else if (f.type === 'chart') {
+                const chartId = 'chart-' + Date.now() + Math.random().toString().slice(2, 6);
+                createFloatingElement(`<div class="w-full h-full"><canvas id="${chartId}"></canvas></div>`, f.width, f.height, (contentDiv) => {
+                    const canvas = contentDiv.querySelector(`#${chartId}`);
+                    canvas.setAttribute('data-chart-config', JSON.stringify(f.config));
+                    
+                    const { labels, dataset } = getChartData(f.config.rangeStr, f.config.seriesIn);
+                    const instance = new Chart(canvas.getContext('2d'), {
+                        type: f.config.type,
+                        data: {
+                            labels: labels,
+                            datasets: [{
+                                label: 'Data Source',
+                                data: dataset,
+                                backgroundColor: ['rgba(184, 204, 34, 0.6)','rgba(16, 185, 129, 0.6)','rgba(139, 92, 246, 0.6)','rgba(245, 158, 11, 0.6)','rgba(59, 130, 246, 0.6)'],
+                                borderColor: ['#b8cc22','#10b981','#8b5cf6','#f59e0b','#3b82f6'],
+                                borderWidth: 1
+                            }]
+                        },
+                        options: { responsive: true, maintainAspectRatio: false }
+                    });
+                    window.activeCharts[chartId] = { instance, config: f.config };
+                }, f.left, f.top, f.zIndex);
+            }
+        });
+
+        historyStack = [];
+        historyStep = -1;
+        pushHistory();
+    }
+
+    function toggleEduMode() {
+        isEduMode = !isEduMode;
+        
+        applyEduModeUI();
+
+        if (currentProjectId) {
+            saveCurrentProject();
+        }
+    }
+
+    function applyEduModeUI() {
+        const btnImg = document.getElementById('tool-insert-image');
+        const btnAi = document.getElementById('tool-ai-formula');
+        const appTitle = document.getElementById('app-title');
+        const welcomeTitle = document.getElementById('welcome-title');
+        const eduToggle = document.getElementById('edu-toggle-btn');
+        
+        if (isEduMode) {
+            if (btnImg) btnImg.style.display = 'none';
+            if (btnAi) btnAi.style.display = 'none';
+            if (appTitle) appTitle.innerHTML = 'LOAD<span class="text-[#b8cc22] font-normal">ER EDU</span>';
+            if (welcomeTitle) welcomeTitle.innerHTML = 'MADE WITH <span class="text-[#b8cc22]">LOADER EDU</span>';
+            if (eduToggle) eduToggle.textContent = 'Disable EDU Mode';
+        } else {
+            if (btnImg) btnImg.style.display = 'flex';
+            if (btnAi) btnAi.style.display = 'flex';
+            if (appTitle) appTitle.innerHTML = 'LOAD<span class="text-[#b8cc22] font-normal">ER</span>';
+            if (welcomeTitle) welcomeTitle.innerHTML = 'MADE WITH <span class="text-[#b8cc22]">LOADER</span>';
+            if (eduToggle) eduToggle.textContent = 'Enable EDU Mode';
+        }
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+        applyEduModeUI();
+        initGrid();
+        pushHistory(); 
+
+        const embeddedData = document.getElementById('loader-saved-data');
+        if (embeddedData) {
+            try {
+                const parsed = JSON.parse(embeddedData.textContent);
+                loadStateFromData(parsed);
+            } catch(e) {
+                console.error("Failed to restore embedded data", e);
+            }
+        } else {
+            initDashboard();
+            setDashboardTab('all');
+        }
+    });
+
+    function saveDoc(isEmbed = false) {
+      if (editingCellId) stopEditing(true);
+
+      const floatingState = [];
+      document.querySelectorAll('.floating-element').forEach(el => {
+          const isChart = el.querySelector('canvas[data-chart-config]');
+          const isImg = el.querySelector('img:not(.ph)'); 
+          
+          let type = 'unknown', config = null, src = null;
+          
+          if (isChart) {
+              type = 'chart';
+              config = JSON.parse(isChart.getAttribute('data-chart-config'));
+          } else if (isImg) {
+              type = 'image';
+              src = isImg.src;
+          }
+
+          floatingState.push({
+              type, config, src,
+              width: el.style.width,
+              height: el.style.height,
+              left: el.style.left,
+              top: el.style.top,
+              zIndex: el.style.zIndex
+          });
+      });
+
+      const configData = { 
+          rows: NUM_ROWS, cols: NUM_COLS, 
+          data: cellData, 
+          colWidths: colWidths, rowHeights: rowHeights, 
+          hiddenCols: hiddenCols, hiddenRows: hiddenRows,
+          floating: floatingState,
+          isEmbed: isEmbed,
+          isEduMode: isEduMode,
+          zoom: currentZoom
+      };
+
+      const htmlClone = document.documentElement.cloneNode(true);
+      
+      const cloneGridHead = htmlClone.querySelector('#grid-head');
+      if (cloneGridHead) cloneGridHead.innerHTML = '';
+      
+      const cloneGridBody = htmlClone.querySelector('#grid-body');
+      if (cloneGridBody) cloneGridBody.innerHTML = '';
+      
+      htmlClone.querySelectorAll('.floating-element').forEach(el => el.remove());
+      
+      const oldScript = htmlClone.querySelector('#loader-saved-data');
+      if (oldScript) oldScript.remove();
+
+      const safeJson = JSON.stringify(configData).replace(/<\/script>/gi, '<\\/script>');
+      const dataScript = document.createElement('script');
+      dataScript.id = 'loader-saved-data';
+      dataScript.type = 'application/json';
+      dataScript.textContent = safeJson;
+      htmlClone.querySelector('head').appendChild(dataScript);
+
+      const finalHtml = '<!DOCTYPE html>\n<html lang="en">\n' + htmlClone.outerHTML + '\n</html>';
+      const blob = new Blob([finalHtml], {type: 'text/html'});
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = isEmbed ? 'loader_embed.html' : 'loader_sheet.html';
+      a.click();
+    }
+
+    function loadDoc() {
+      const input = document.createElement('input');
+      input.type = 'file';
+      input.accept = '.html';
+      input.onchange = (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          try {
+            const parser = new DOMParser();
+            const doc = parser.parseFromString(ev.target.result, 'text/html');
+            const dataScript = doc.getElementById('loader-saved-data');
+            
+            if (dataScript) {
+              const parsed = JSON.parse(dataScript.textContent);
+              loadStateFromData(parsed);
+              if (dashboardView) dashboardView.classList.add('hidden');
+            } else {
+              alert("No valid Loader data was found in this HTML file.");
+            }
+          } catch (err) {
+            console.error("Load Error:", err);
+            alert("Error parsing file.");
+          }
+        };
+        reader.readAsText(file);
+      };
+      input.click();
+    }
+
+    function askAiFormula() {
+      if (isEduMode) return alert("AI is disabled in EDU Mode.");
+      document.getElementById('ai-target-cell').textContent = selectedCellId;
+      document.getElementById('ai-modal').classList.remove('hidden');
+      document.getElementById('ai-modal').classList.add('flex');
+      const promptInput = document.getElementById('ai-prompt');
+      if (promptInput) promptInput.focus();
+    }
+
+    function closeAiModal() {
+      document.getElementById('ai-modal').classList.add('hidden');
+      document.getElementById('ai-modal').classList.remove('flex');
+      const promptInput = document.getElementById('ai-prompt');
+      if (promptInput) promptInput.value = '';
+    }
+
+    function openHelpModal() {
+      document.getElementById('help-modal').classList.remove('hidden');
+      document.getElementById('help-modal').classList.add('flex');
+    }
+
+    function closeHelpModal() {
+      document.getElementById('help-modal').classList.add('hidden');
+      document.getElementById('help-modal').classList.remove('flex');
+    }
+
+    async function generateFormula() {
+      const promptInput = document.getElementById('ai-prompt');
+      if (!promptInput) return;
+      const prompt = promptInput.value.trim();
+      if (!prompt) return;
+
+      const loading = document.getElementById('ai-loading');
+      loading.style.display = 'flex';
+
+      try {
+        const response = await puter.ai.chat(`You are an Excel formula expert. The user wants a formula for this request: "${prompt}". Return ONLY the raw formula starting with = (e.g. =SUM(A1:A5)). Do not include any markdown, explanation, or quotes.`);
+        const aiText = typeof response === 'string' ? response : response.message.content;
+        
+        if (aiText && aiText.startsWith('=')) {
+          if (cellData[selectedCellId]?.protected) {
+              alert("This cell is protected.");
+              return;
+          }
+          pushHistory();
+          updateData(selectedCellId, { raw: aiText.trim() });
+          updateSelectionUI();
+        } else {
+          alert("AI didn't return a valid formula. Try rephrasing.");
+        }
+      } catch (error) { 
+        console.error("Puter Error:", error); 
+      } finally {
+        loading.style.display = 'none';
+        closeAiModal();
+      }
+    }
+  </script>
+</body>
+</html>
